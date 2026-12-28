@@ -4,7 +4,6 @@ const { PGlite } = require('@electric-sql/pglite');
 const { applySchema } = require('./helpers/schema');
 const { createApp } = require('../src/app');
 const { hashPassword } = require('../src/services/password');
-const { sessions } = require('../src/services/session');
 const { transaction } = require('../src/utils/transaction');
 const { applyStockChange } = require('../src/services/inventory');
 
@@ -280,7 +279,6 @@ test('return and damaged-stock requests through authenticated HTTP and PostgreSQ
     });
   } finally {
     if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
-    sessions.clear();
     await db.close();
   }
 });

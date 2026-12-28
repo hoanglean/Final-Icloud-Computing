@@ -27,7 +27,7 @@ async function userRoutes(req, res, { url, user, session, id: sessionId, userRep
     }
     const changedSelf = await updateUserAccess(pool, user, recordId(action[1], 'Mã tài khoản'), form.role, activeValue(form.active));
     if (changedSelf) {
-      destroySession(res, sessionId);
+      await destroySession(pool, res, sessionId);
       return redirect(res, '/login');
     }
     return redirect(res, '/users?saved=access');

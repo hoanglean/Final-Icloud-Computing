@@ -19,7 +19,7 @@ Hai vai trò được tách theo công việc: nhân viên bán hàng; quản tr
 | Kết nối PostgreSQL trên Supabase | Đã cấu hình bằng pg, có xác minh chứng chỉ TLS |
 | Bảy bảng nghiệp vụ và migration | Đã tạo; có ràng buộc dữ liệu và RLS |
 | Lưu và đổi mật khẩu trong PostgreSQL | Hai tài khoản ban đầu đã chuyển lên Supabase; đã bỏ cơ chế tài khoản JSON |
-| Phiên đăng nhập và giới hạn thử mật khẩu | Đang lưu RAM, mất khi khởi động lại |
+| Phiên đăng nhập và giới hạn thử mật khẩu | Phiên lưu trong PostgreSQL trong 2 giờ. Bộ đếm thử sai lưu trong RAM. |
 | Màn hình sản phẩm, kho, bán hàng và báo cáo | Mới có điều hướng và trang đang phát triển |
 | Giao dịch kho, duyệt yêu cầu và tính giá | Đã thiết kế luồng; dịch vụ nghiệp vụ chưa triển khai |
 | Triển khai công khai trên Render | Chưa thực hiện |
@@ -38,19 +38,20 @@ Hai vai trò được tách theo công việc: nhân viên bán hàng; quản tr
 | Xem lịch sử bán của nhân viên | Có | Không |
 | Nhập kho và điều chỉnh kiểm kê | Có | Không |
 | Quản lý sản phẩm và danh mục | Có | Không |
-| Gửi yêu cầu trả hàng hoặc hàng hỏng | Có | Có |
+| Gửi yêu cầu trả hàng | Không | Có |
+| Báo hàng hỏng | Không | Có |
 | Duyệt hoặc từ chối yêu cầu | Có | Không |
 | Xem toàn bộ lịch sử kho và giá | Có | Không |
 | Cấu hình giá và xem báo cáo | Có | Không |
 | Tạo, đổi vai trò và khóa tài khoản | Có | Không |
 
-Nhân viên chỉ xem giao dịch do chính tài khoản đó tạo và yêu cầu do mình gửi. Khi đề xuất trả hàng, nhân viên chọn giao dịch bán gốc của mình. Admin có thể gửi yêu cầu xử lý cho giao dịch của nhân viên; quyền này không cho phép admin tạo giao dịch SALE.
+Nhân viên chỉ xem giao dịch do chính tài khoản đó tạo và yêu cầu do mình gửi. Khi đề xuất trả hàng, nhân viên chọn giao dịch bán gốc của mình. Admin xử lý yêu cầu trả hàng ở mục Duyệt yêu cầu.
 
 ### Thanh chức năng bên trái
 
 Nhân viên thấy Trang chủ, Sản phẩm, Cảnh báo tồn thấp, Bán hàng, Lịch sử bán của tôi, Yêu cầu trả hàng, Báo hàng hỏng và Yêu cầu của tôi.
 
-Admin thấy Tổng quan; Sản phẩm và Danh mục; Nhập kho, Kiểm kê, Lịch sử kho và Cảnh báo tồn thấp; các mục trả hàng và hàng hỏng. Nhóm Quản trị chứa Lịch sử bán hàng nhân viên, Quy tắc định giá, Lịch sử giá, Báo cáo và Quản lý tài khoản. Admin không thấy nhóm Bán hàng.
+Admin thấy Tổng quan; Sản phẩm và Danh mục; Nhập kho, Kiểm kê, Lịch sử kho và Cảnh báo tồn thấp; Duyệt yêu cầu. Nhóm Quản trị chứa Lịch sử bán hàng nhân viên, Quy tắc định giá, Lịch sử giá, Báo cáo và Quản lý tài khoản. Admin không thấy nhóm Bán hàng.
 
 ### Kiểm tra quyền khi lập trình
 
@@ -179,7 +180,7 @@ Yêu cầu và giao dịch kho là hai đối tượng riêng. Khi gửi yêu c�
 
 ### Trả hàng
 
-Nhân viên chọn SALE của mình, nhập số lượng và lý do. Hệ thống kiểm tra sản phẩm, số lượng đã bán và số đã trả trước khi tạo yêu cầu. Admin có thể gửi yêu cầu cho giao dịch của nhân viên khi cần xử lý tại cửa hàng.
+Nhân viên chọn SALE của mình, nhập số lượng và lý do. Hệ thống kiểm tra sản phẩm, số lượng đã bán và số đã trả trước khi tạo yêu cầu. Admin duyệt hoặc từ chối yêu cầu do nhân viên gửi.
 
 Khi duyệt, dịch vụ khóa dòng yêu cầu và sản phẩm trong một transaction, kiểm tra lại PENDING và lượng được trả. Sau đó gọi applyStockChange tạo RETURN, tăng tồn, dùng đơn giá bán gốc, tính lại giá và cập nhật reviewed_by, reviewed_at, movement_id cùng trạng thái APPROVED. Mọi lỗi phải rollback để không tồn tại giao dịch hoặc trạng thái duyệt dở dang.
 

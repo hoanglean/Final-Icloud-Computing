@@ -9,7 +9,7 @@ async function createUser(pool, actor, form) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) invalid('Email không hợp lệ.');
   if (!['admin', 'staff'].includes(form.role)) invalid('Vai trò không hợp lệ.');
   const password = form.password || '';
-  if (password.length < 8 || password.length > 128 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) invalid('Mật khẩu cần 8 đến 128 ký tự, có chữ hoa, chữ thường và số.');
+  if (!password || password.length > 128) invalid('Mật khẩu ban đầu cần từ 1 đến 128 ký tự.');
   const passwordHash = await hashPassword(password);
   return transaction(pool, async client => {
     await requireAdmin(client, actor);

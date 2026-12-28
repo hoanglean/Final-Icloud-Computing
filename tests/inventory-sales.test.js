@@ -4,7 +4,6 @@ const { PGlite } = require('@electric-sql/pglite');
 const { applySchema } = require('./helpers/schema');
 const { createApp } = require('../src/app');
 const { hashPassword } = require('../src/services/password');
-const { sessions } = require('../src/services/session');
 const { transaction } = require('../src/utils/transaction');
 const { applyStockChange } = require('../src/services/inventory');
 
@@ -311,9 +310,20 @@ test('integrated inventory and sales through authenticated HTTP and PostgreSQL',
     });
 
 
+    await t.test('admin deducts expired and damaged products directly', async () => {
+      await reset();
+      const requests = await count('stock_requests');
+      for (const [type, note] of [['EXPIRED', 'Hàng hết hạn'], ['DAMAGED', 'Hàng hỏng']]) {
+        assert.equal((await admin('/inventory/adjust', { ...receive, type })).location, '/inventory/history?saved=adjust');
+        const { rows } = await db.query('SELECT type, note FROM stock_movements ORDER BY id DESC LIMIT 1');
+        assert.deepEqual(rows[0], { type: 'ADJUST_OUT', note });
+      }
+      assert.equal((await stock()).stock, 7);
+      assert.equal(await count('stock_requests'), requests);
+    });
+
   } finally {
     if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
-    sessions.clear();
     await db.close();
   }
 });

@@ -16,13 +16,13 @@ function categoriesPage(categories, session, { error = '', notice = '', name = '
       </details>
       <form method="post" action="/categories/${category.id}/status">
         ${csrf}<input type="hidden" name="active" value="${category.isActive ? 'false' : 'true'}">
-        <button class="category-text-button" type="submit" data-confirm="Bạn có chắc chắn muốn ${category.isActive ? 'ngừng sử dụng' : 'mở lại'} danh mục &quot;${escape(category.name)}&quot; không?" aria-label="${category.isActive ? 'Ngừng sử dụng' : 'Mở lại'} danh mục ${escape(category.name)}">${category.isActive ? 'Ngừng sử dụng' : 'Mở lại'}</button>
+        <button class="category-text-button" type="submit" data-confirm="Bạn có chắc chắn muốn ${category.isActive ? 'ngừng sử dụng' : 'mở lại'} danh mục &quot;${escape(category.name)}&quot; không?" data-confirm-tone="${category.isActive ? 'danger' : 'primary'}" data-confirm-title="${category.isActive ? 'Ngừng sử dụng danh mục' : 'Mở lại danh mục'}" data-confirm-label="${category.isActive ? 'Ngừng sử dụng' : 'Mở lại'}" aria-label="${category.isActive ? 'Ngừng sử dụng' : 'Mở lại'} danh mục ${escape(category.name)}">${category.isActive ? 'Ngừng sử dụng' : 'Mở lại'}</button>
       </form>
     </div></td>
   </tr>`).join('');
 
   return `<main class="workspace categories-page">
-    <div class="page-title"><div><h1>Danh mục</h1><p class="muted">Quản lý cách phân loại sản phẩm trong cửa hàng.</p></div><span class="role-badge">${categories.length} danh mục</span></div>
+    <div class="page-title"><div><p class="page-eyebrow">PHÂN LOẠI HÀNG HÓA</p><h1>Danh mục</h1><p class="muted">Quản lý cách phân loại sản phẩm trong cửa hàng.</p></div><span class="role-badge">${categories.length} danh mục</span></div>
     ${error ? `<div class="alert error" role="alert">${escape(error)}</div>` : ''}
     ${notice ? `<div class="alert success" role="status">${escape(notice)}</div>` : ''}
     <div class="category-grid">

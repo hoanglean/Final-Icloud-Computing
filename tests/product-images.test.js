@@ -6,7 +6,6 @@ const { Readable } = require('node:stream');
 const { applySchema } = require('./helpers/schema');
 const { createApp } = require('../src/app');
 const { hashPassword } = require('../src/services/password');
-const { sessions } = require('../src/services/session');
 const { MAX_IMAGE_BYTES } = require('../src/utils/product-form');
 const { createProductRepository } = require('../src/repositories/products');
 
@@ -187,7 +186,6 @@ test('product image uploads, authenticated delivery and transactional replacemen
     });
   } finally {
     if (server?.listening) await new Promise(resolve => server.close(resolve));
-    sessions.clear();
     await db.close();
   }
 });

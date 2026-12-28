@@ -1,12 +1,12 @@
 const { redirect, send, readForm } = require('../utils/http');
 const { roleHome } = require('../config/roles');
 const { hashPassword, matches } = require('../services/password');
-const { sessions, newSession, destroySession } = require('../services/session');
+const { newSession, destroySession } = require('../services/session');
 const { loginPage } = require('../views/auth/login');
 const { passwordPage } = require('../views/auth/change-password');
 
 async function authRoutes(req, res, context) {
-  const { url, id, session, user, users, userRepository, attempts, dummyHash } = context;
+  const { url, id, session, user, users, userRepository, attempts, dummyHash, pool } = context;
         if (!(req.headers['content-type'] || '').startsWith('application/x-www-form-urlencoded')) { res.writeHead(415); return res.end('Unsupported form'); }
         const form = await readForm(req);
         if (form.csrf !== session.csrf) return send(res,'Yêu cầu không hợp lệ','<main class="workspace"><h1>Phiên biểu mẫu không hợp lệ</h1><p>Hãy tải lại trang và thử lại.</p><a href="/">Về trang chủ</a></main>',user,session,403);
@@ -22,11 +22,14 @@ async function authRoutes(req, res, context) {
           const found = users.find(u=>u.email === email);
           const valid = await matches(password.slice(0,128),found?.passwordHash || dummyHash);
           if(!valid || password.length > 128 || !found?.isActive || !['admin','staff'].includes(found.role)) return send(res,'Đăng nhập',loginPage(session,'Email hoặc mật khẩu không đúng.',email),null,session,401);
-          attempts.delete(key); sessions.delete(id); newSession(res,found); return redirect(res,roleHome(found.role));
+          attempts.delete(key);
+          await destroySession(pool, res, id);
+          await newSession(pool, res, found);
+          return redirect(res, roleHome(found.role));
         }
         if(!user) return redirect(res,'/login');
         if(url.pathname === '/logout') {
-          destroySession(res, id); return redirect(res,'/login');
+          await destroySession(pool, res, id); return redirect(res,'/login');
         }
         if(url.pathname === '/change-password') {
           let error = '';
@@ -46,8 +49,7 @@ async function authRoutes(req, res, context) {
           // Compare and update atomically so concurrent changes cannot overwrite a newer password.
           if (!(await userRepository.changePassword(user.id, oldHash, passwordHash))) return redirect(res,'/login');
           attempts.delete(key);
-          for(const [sid,s] of sessions) if(s.userId===user.id) sessions.delete(sid);
-          destroySession(res, id);
+          await destroySession(pool, res, id);
           return redirect(res,'/login?changed=1');
         }
   res.writeHead(404);

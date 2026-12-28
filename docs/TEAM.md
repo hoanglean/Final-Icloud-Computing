@@ -13,7 +13,7 @@ Tài liệu này chia phần việc cho bốn thành viên dựa trên mã ngu�
 - Thanh chức năng dùng chung theo vai trò tại `src/config/navigation.js` và `src/views/sidebar.js`.
 - Bảy bảng nghiệp vụ đã có: `users`, `categories`, `products`, `stock_movements`, `stock_requests`, `pricing_rules`, `price_history`. `schema_migrations` là bảng kỹ thuật, cần giữ lại cho công cụ migration.
 
-Đã có giao diện và xử lý cho tài khoản, danh mục, sản phẩm/ảnh, kho/bán hàng, yêu cầu trả hàng/hàng hỏng, quản lý quy tắc giá, lịch sử giá, tổng quan và báo cáo. Hàm tính lại giá dùng chung đã tích hợp vào đổi giá cơ sở, thay đổi tồn và duyệt yêu cầu. Bản tích hợp cả bốn phần đã chạy đạt 98 kiểm thử tự động và 56 lượt kiểm tra màn hình trên trình duyệt. Phiên đăng nhập và giới hạn thử sai vẫn lưu trong RAM; chưa triển khai công khai lên Render.
+Đã có giao diện và xử lý cho tài khoản, danh mục, sản phẩm/ảnh, kho/bán hàng, yêu cầu trả hàng/hàng hỏng, quản lý quy tắc giá, lịch sử giá, tổng quan và báo cáo. Hàm tính lại giá dùng chung đã tích hợp vào đổi giá cơ sở, thay đổi tồn và duyệt yêu cầu. Bản tích hợp cả bốn phần đã chạy đạt 98 kiểm thử tự động và 56 lượt kiểm tra màn hình trên trình duyệt. Phiên đăng nhập lưu trong PostgreSQL, bộ đếm thử sai lưu trong RAM; chưa triển khai công khai lên Render.
 
 ## 2 Phân công bốn thành viên
 
@@ -50,7 +50,7 @@ Người 1 đã cung cấp sản phẩm và tài khoản cho các phần khác t
 
 Cần làm tiếp:
 
-- [ ] Phối hợp người 3 chuyển phiên đăng nhập và giới hạn thử sai khỏi RAM, cấu hình HTTPS/cookie Secure và host khi triển khai.
+- [ ] Phối hợp người 3 cấu hình HTTPS và xác minh cookie Secure khi triển khai.
 - [x] Đã kiểm tra tài khoản, sản phẩm và ảnh sau khi tích hợp đủ bốn thành viên; tiếp tục chạy lại khi thay đổi code hoặc môi trường triển khai.
 
 ### Người 2 đã làm được gì và còn thiếu gì
@@ -80,7 +80,8 @@ Bảng dưới áp dụng cho các màn hình đã có trên `main`, bao gồm y
 | `/sales` | Không được bán hàng | Được bán hàng |
 | `/sales/history` | Không có lịch sử bán cá nhân | Chỉ xem giao dịch do mình tạo |
 | `/admin/sales-history` | Xem lịch sử bán của nhân viên; nằm trong nhóm Quản trị | Không được truy cập |
-| `/requests/return`, `/requests/damage` | Được gửi yêu cầu | Được gửi yêu cầu; trả hàng phải gắn với giao dịch bán của mình |
+| `/requests/return` | Duyệt tại `/requests` | Gửi yêu cầu từ giao dịch bán của mình |
+| `/requests/damage` | Không | Được báo hàng hỏng |
 | `/requests` | Xem mọi yêu cầu, duyệt hoặc từ chối | Chỉ xem yêu cầu mình gửi |
 | `/pricing`, `/pricing/history`, `/reports` | Quản lý giá và xem báo cáo | Không được truy cập |
 

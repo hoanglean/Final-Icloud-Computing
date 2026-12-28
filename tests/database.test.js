@@ -70,11 +70,14 @@ test('PostgreSQL schema and account repository', async t => {
 
     await t.test('all business tables use RLS and browser roles cannot read accounts', async () => {
       const result = await db.query("SELECT relname, relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'");
-      assert.equal(result.rows.length, 7);
+      assert.equal(result.rows.length, 8);
       assert.ok(result.rows.every(row => row.relrowsecurity));
       for (const role of ['anon', 'authenticated']) {
         await db.exec(`SET ROLE ${role}`);
-        try { await assert.rejects(db.exec('SELECT * FROM public.users'), /permission denied/); }
+        try {
+          await assert.rejects(db.exec('SELECT * FROM public.users'), /permission denied/);
+          await assert.rejects(db.exec('SELECT * FROM public.app_sessions'), /permission denied/);
+        }
         finally { await db.exec('RESET ROLE'); }
       }
     });

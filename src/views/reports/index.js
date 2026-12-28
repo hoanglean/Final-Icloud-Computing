@@ -2,6 +2,22 @@ const { escape } = require('../../utils/html');
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 2 }).format(value || 0);
 
+function categoryBarChart(byCategory) {
+  if (!byCategory.length) return '';
+  const shown = byCategory.slice(0, 8);
+  const values = shown.map(row => Number(row.netRevenue || 0));
+  const min = Math.min(0, ...values), max = Math.max(0, ...values);
+  const span = max - min || 1;
+  const x = value => (value - min) / span * 360;
+  const zero = x(0);
+  const compact = value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  const bars = shown.map((row, index) => {
+    const value = values[index];
+    return `<li><div class="chart-label"><span>${escape(row.categoryName)}</span><strong>${money(row.netRevenue)}</strong></div><svg viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true"><rect class="chart-track" width="360" height="12" rx="3"></rect><line class="chart-zero-line" x1="${zero}" x2="${zero}" y1="0" y2="12"></line>${value === 0 ? `<rect class="chart-bar" x="${Math.min(zero, 358)}" width="2" height="12" rx="1"></rect>` : `<rect class="chart-bar${value < 0 ? ' chart-bar-negative' : ''}" x="${Math.min(x(value), zero)}" width="${Math.abs(x(value) - zero)}" height="12" rx="3"></rect>`}</svg></li>`;
+  }).join('');
+  return `<section class="card report-chart-card" aria-label="Biểu đồ doanh thu thuần theo danh mục"><ul class="chart-bars" role="list">${bars}</ul><div class="chart-axis" aria-hidden="true"><span>${compact(min)}</span><span>Đơn vị: đồng</span><span>${compact(max)}</span></div></section>`;
+}
+
 function reportsPage({ summary = {}, byCategory = [], fluctuations = [], filters = {}, error = '' } = {}) {
   const returnRate = Number(summary.grossSales) > 0
     ? ((Number(summary.returns) / Number(summary.grossSales)) * 100).toFixed(1)
@@ -55,6 +71,7 @@ function reportsPage({ summary = {}, byCategory = [], fluctuations = [], filters
   return `<main class="workspace">
     <div class="page-title">
       <div>
+        <p class="page-eyebrow">PHÂN TÍCH KINH DOANH</p>
         <h1>Báo cáo kinh doanh</h1>
         <p class="muted">Theo dõi doanh thu thực tế sau hoàn trả, phân tích theo danh mục và tần suất biến động giá.</p>
       </div>
@@ -65,7 +82,7 @@ function reportsPage({ summary = {}, byCategory = [], fluctuations = [], filters
     </div>
 
     ${error ? `<div class="alert error" role="alert">${escape(error)}</div>` : ''}
-    <form class="filter-form card report-filter" method="get" action="/reports">
+    <form id="report-filter-form" class="filter-form card report-filter" method="get" action="/reports">
       <div>
         <label for="filter-period">Khoảng thời gian</label>
         <select id="filter-period" name="period">
@@ -89,33 +106,33 @@ function reportsPage({ summary = {}, byCategory = [], fluctuations = [], filters
 
       <div class="report-filter-actions">
         <button class="button" type="submit">Xem báo cáo</button>
-        <a class="text-link" href="/reports">Đặt lại</a>
+        <a class="button-outline" href="/reports">Đặt lại</a>
       </div>
     </form>
 
     ${error ? '' : `
     <div class="metrics-grid">
       <div class="card">
-        <p class="small muted metric-label">Doanh thu thuần (SALE &minus; RETURN)</p>
-        <h2 class="metric-value metric-accent">${money(summary.netRevenue)}</h2>
+        <h2 class="small muted metric-label">Doanh thu thuần (SALE &minus; RETURN)</h2>
+        <p class="metric-value num metric-accent">${money(summary.netRevenue)}</p>
         <p class="small muted metric-note">Không tính hàng hỏng và kiểm kê</p>
       </div>
 
       <div class="card">
-        <p class="small muted metric-label">Doanh thu bán hàng gộp</p>
-        <h2 class="metric-value">${money(summary.grossSales)}</h2>
+        <h2 class="small muted metric-label">Doanh thu bán hàng gộp</h2>
+        <p class="metric-value num">${money(summary.grossSales)}</p>
         <p class="small muted metric-note">${summary.salesCount} giao dịch &middot; ${summary.itemsSold} sản phẩm</p>
       </div>
 
       <div class="card">
-        <p class="small muted metric-label">Giá trị hàng trả lại</p>
-        <h2 class="metric-value metric-error">${money(summary.returns)}</h2>
+        <h2 class="small muted metric-label">Giá trị hàng trả lại</h2>
+        <p class="metric-value num metric-error">${money(summary.returns)}</p>
         <p class="small muted metric-note">${summary.returnsCount} lượt trả &middot; ${summary.itemsReturned} sản phẩm</p>
       </div>
 
       <div class="card">
-        <p class="small muted metric-label">Tỷ lệ hoàn trả hàng</p>
-        <h2 class="metric-value">${returnRate}%</h2>
+        <h2 class="small muted metric-label">Tỷ lệ hoàn trả hàng</h2>
+        <p class="metric-value num">${returnRate}%</p>
         <p class="small muted metric-note">Theo giá trị tiền hoàn trả</p>
       </div>
     </div>
@@ -128,6 +145,7 @@ function reportsPage({ summary = {}, byCategory = [], fluctuations = [], filters
     </div>
 
     ${byCategory.length ? `
+      ${categoryBarChart(byCategory)}
       <div class="table-scroll report-section">
         <table class="records-table">
           <caption class="category-sr-only">Doanh thu chi tiết theo từng danh mục</caption>

@@ -60,6 +60,7 @@ Hai tài khoản ban đầu đã được chuyển lên Supabase. Cơ chế tạ
 Các migration hiện có:
 
 - `001_inventory_pricing.sql`: tạo 7 bảng nghiệp vụ, khóa ngoại, ràng buộc, trigger và RLS.
+- `003_app_sessions.sql` tạo bảng lưu phiên đăng nhập.
 - `002_product_images.sql`: thêm `products.image_data` để lưu ảnh và giới hạn dữ liệu ảnh tối đa 2 MB; giữ nguyên sản phẩm hiện có.
 
 Bảy bảng nghiệp vụ: `users`, `categories`, `products`, `stock_movements`, `stock_requests`, `pricing_rules`, `price_history`. `schema_migrations` là bảng kỹ thuật. Tất cả bật RLS; vai trò trình duyệt `anon` và `authenticated` không có quyền đọc hoặc ghi trực tiếp. Node.js dùng kết nối PostgreSQL riêng và kiểm tra quyền tại máy chủ; không dùng Supabase Auth ở bản hiện tại.
@@ -162,7 +163,7 @@ Final-Icloud/
 │   │   └── security.js                   # Các header bảo mật
 │   ├── services/
 │   │   ├── password.js                   # Băm và kiểm tra mật khẩu bằng scrypt
-│   │   ├── session.js                    # Tạo, hủy phiên đăng nhập lưu trong RAM
+│   │   ├── session.js                    # Tạo, hủy phiên đăng nhập lưu trong PostgreSQL
 │   │   ├── users.js                      # Quy tắc tài khoản và bảo vệ admin cuối cùng
 │   │   ├── products.js                   # Lưu sản phẩm, trạng thái, ảnh và tính giá
 │   │   ├── product-images.js             # Xác thực, thu nhỏ và chuẩn hóa ảnh WebP
@@ -278,4 +279,4 @@ Kiểm tra trình duyệt được thực hiện bằng một lần chạy riên
 
 Đã kiểm tra kết nối đọc Supabase bằng `npm run db:check`. PGlite dùng một kết nối; các ca gửi đồng thời trong bộ test được tuần tự hóa qua pool thử, chưa chứng minh hành vi khóa giữa nhiều kết nối PostgreSQL thật. Cần kiểm tra riêng trường hợp hai nhân viên cùng bán món cuối cùng, hai admin cùng duyệt một yêu cầu và tạo yêu cầu trả đồng thời với duyệt trả.
 
-Phiên đăng nhập và giới hạn thử sai vẫn nằm trong RAM, mất khi khởi động lại và chưa dùng chung giữa các tiến trình. Trong phạm vi đồ án, phần triển khai còn lại là đưa ứng dụng lên Render và xác nhận đăng nhập, phân quyền và kết nối Supabase trên bản chạy công khai.
+Phiên đăng nhập lưu trong PostgreSQL với thời hạn 2 giờ. Trình duyệt giữ mã phiên trong cookie HttpOnly và phiên còn hiệu lực sẽ tiếp tục dùng được khi máy chủ khởi động lại. Bộ đếm thử sai vẫn nằm trong RAM. Trong phạm vi đồ án, phần triển khai còn lại là đưa ứng dụng lên Render và xác nhận đăng nhập, phân quyền và kết nối Supabase trên bản chạy công khai.

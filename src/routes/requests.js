@@ -11,18 +11,21 @@ async function requestsRoutes(req, res, { url, user, session, pool, requestRepos
   if (!routes.includes(url.pathname) && !reviewMatch) return false;
   if (!user) return redirect(res, '/login');
   const isAdmin = user.role === 'admin';
-  const respond = (content, status = 200) => send(res, isAdmin ? 'Yêu cầu kho' : 'Yêu cầu của tôi', content, user, session, status, url.pathname);
   const reviewPath = Boolean(reviewMatch);
-  if (reviewPath && !isAdmin) return respond('<main class="workspace"><h1>Bạn không có quyền duyệt yêu cầu.</h1><a class="text-link" href="/requests">Về yêu cầu của tôi</a></main>', 403);
   const isReturn = url.pathname === '/requests/return';
-  if (isReturn && user.role !== 'staff') return respond('<main class="workspace"><h1>Chỉ nhân viên được gửi yêu cầu trả hàng.</h1><a class="text-link" href="/requests">Về danh sách yêu cầu</a></main>', 403);
-  const isForm = isReturn || url.pathname === '/requests/damage';
-  if (isForm && !isReturn && user.role !== 'staff') return respond('<main class="workspace"><h1>Chỉ nhân viên được báo hàng hỏng.</h1><a class="text-link" href="/requests">Về danh sách yêu cầu</a></main>', 403);
+  const isDamage = url.pathname === '/requests/damage';
+  const pageTitle = isReturn ? 'Yêu cầu trả hàng' : isDamage ? 'Báo hàng hỏng / hết hạn' : isAdmin ? 'Duyệt yêu cầu' : 'Yêu cầu của tôi';
+  const currentNav = reviewPath ? '/requests' : url.pathname;
+  const respond = (content, status = 200) => send(res, pageTitle, content, user, session, status, currentNav);
+  if (reviewPath && !isAdmin) return respond('<main class="workspace"><section class="card error-state"><h1>Bạn không có quyền duyệt yêu cầu.</h1><a class="button-outline" href="/requests">Về yêu cầu của tôi</a></section></main>', 403);
+  if (isReturn && user.role !== 'staff') return respond('<main class="workspace"><section class="card error-state"><h1>Chỉ nhân viên được gửi yêu cầu trả hàng.</h1><a class="button-outline" href="/requests">Về danh sách yêu cầu</a></section></main>', 403);
+  const isForm = isReturn || isDamage;
+  if (isForm && !isReturn && user.role !== 'staff') return respond('<main class="workspace"><section class="card error-state"><h1>Chỉ nhân viên được báo hàng hỏng.</h1><a class="button-outline" href="/requests">Về danh sách yêu cầu</a></section></main>', 403);
   const canPost = isForm || reviewPath;
   const allowedMethod = (req.method === 'GET' && !reviewPath) || (req.method === 'POST' && canPost);
   if (!allowedMethod) {
     res.setHeader('Allow', reviewPath ? 'POST' : isForm ? 'GET, POST' : 'GET');
-    return respond('<main class="workspace"><h1>Phương thức không được hỗ trợ.</h1></main>', 405);
+    return respond('<main class="workspace"><section class="card error-state"><h1>Phương thức không được hỗ trợ.</h1></section></main>', 405);
   }
 
   const renderForm = async (type, values = {}, error = '', status = 200) => {
@@ -34,16 +37,23 @@ async function requestsRoutes(req, res, { url, user, session, pool, requestRepos
 
   if (req.method === 'GET') {
     if (isReturn) return renderForm('RETURN');
-    if (url.pathname === '/requests/damage') return renderForm('DAMAGE');
+    if (isDamage) return renderForm('DAMAGE');
     const rows = await requestRepository.list({ userId: isAdmin ? null : user.id });
     if (req.headers.accept?.includes('application/json')) return json(res, rows);
     const saved = url.searchParams.get('saved');
+    const rawStatus = (url.searchParams.get('status') || 'all').toUpperCase();
+    const statusFilter = ['PENDING', 'APPROVED', 'REJECTED'].includes(rawStatus) ? rawStatus : 'all';
     const notices = {
       created: 'Đã gửi yêu cầu. Tồn kho chưa thay đổi và đang chờ duyệt.',
       approved: 'Đã duyệt yêu cầu và cập nhật giao dịch kho.',
       rejected: 'Đã từ chối yêu cầu. Tồn kho không thay đổi.'
     };
-    return respond(requestsPage(rows, { isAdmin, session, notice: Object.hasOwn(notices, saved) ? notices[saved] : '' }));
+    return respond(requestsPage(rows, {
+      isAdmin,
+      session,
+      statusFilter,
+      notice: Object.hasOwn(notices, saved) ? notices[saved] : ''
+    }));
   }
 
   if (!(req.headers['content-type'] || '').toLowerCase().startsWith('application/x-www-form-urlencoded')) {

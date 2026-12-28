@@ -19,7 +19,8 @@ async function pricingRoutes(req, res, { url, user, session, pricingRepository, 
   if (!user) return redirect(res, '/login');
 
   const currentNav = isHistory ? '/pricing/history' : '/pricing';
-  const respond = (content, status = 200) => send(res, 'Định giá động', content, user, session, status, currentNav);
+  const pageTitle = isHistory ? 'Lịch sử biến động giá' : editMatch || saveMatch ? 'Cấu hình quy tắc định giá' : 'Quy tắc định giá';
+  const respond = (content, status = 200) => send(res, pageTitle, content, user, session, status, currentNav);
 
   if (user.role !== 'admin') {
     return respond('<main class="workspace"><h1>Bạn không có quyền quản lý định giá.</h1><a class="text-link" href="/products">Về sản phẩm</a></main>', 403);

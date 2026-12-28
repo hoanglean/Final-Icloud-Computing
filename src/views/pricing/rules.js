@@ -1,3 +1,4 @@
+const { navigationIcon } = require('../sidebar');
 const { escape } = require('../../utils/html');
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 2 }).format(Number(value));
@@ -71,10 +72,11 @@ function pricingRulesPage(products, categoriesOrSession, sessionOrOptions, optio
   return `<main class="workspace">
     <div class="page-title">
       <div>
+        <p class="page-eyebrow">ĐỊNH GIÁ ĐỘNG</p>
         <h1>Quy tắc định giá</h1>
         <p class="muted">Cấu hình ngưỡng tồn kho, tỷ lệ tăng giảm giá tự động và tính lại giá cho từng sản phẩm.</p>
       </div>
-      <a class="button" href="/pricing/history">Xem lịch sử giá</a>
+      <a class="button-outline" href="/pricing/history">${navigationIcon('history')} Xem lịch sử giá</a>
     </div>
     ${error ? `<div class="alert error" role="alert">${escape(error)}</div>` : ''}
     ${notice ? `<div class="alert success" role="status">${escape(notice)}</div>` : ''}
@@ -110,7 +112,7 @@ function pricingRulesPage(products, categoriesOrSession, sessionOrOptions, optio
         </select>
       </div>
       <button class="button" type="submit">Lọc sản phẩm</button>
-      ${isFiltered ? '<a class="text-link" href="/pricing">Bỏ lọc</a>' : ''}
+      ${isFiltered ? '<a class="button-outline" href="/pricing">Bỏ lọc</a>' : ''}
     </form>
 
     <p class="small management-note">${products.length} sản phẩm${isFiltered ? ' phù hợp bộ lọc' : ' trong hệ thống'}</p>

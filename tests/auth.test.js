@@ -4,7 +4,6 @@ const { applySchema } = require('./helpers/schema');
 const { PGlite } = require('@electric-sql/pglite');
 const { createApp } = require('../src/app');
 const { hashPassword } = require('../src/services/password');
-const { sessions } = require('../src/services/session');
 
 test('PostgreSQL authentication and permissions', async () => {
   const db = new PGlite();
@@ -21,7 +20,7 @@ test('PostgreSQL authentication and permissions', async () => {
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
     return `http://127.0.0.1:${server.address().port}`;
   }
-  async function stop() { if (server?.listening) await new Promise(resolve => server.close(resolve)); sessions.clear(); }
+  async function stop() { if (server?.listening) await new Promise(resolve => server.close(resolve)); }
   function client() {
     let cookie='';
     return async (route, form) => {
@@ -69,6 +68,8 @@ test('PostgreSQL authentication and permissions', async () => {
     await stop(); base=await start(); staff=client();
     page=await staff('/login');
     assert.equal((await staff('/login',{csrf:page.csrf,email:'staff@test.invalid',password:'Changed@456'})).location,'/staff');
+    await stop(); base=await start();
+    assert.equal((await staff('/staff')).status,200);
     const attacker=client();page=await attacker('/login');
     for(let i=0;i<10;i++) assert.equal((await attacker('/login',{csrf:page.csrf,email:'nobody@local.test',password:'wrong'})).status,401);
     assert.equal((await attacker('/login',{csrf:page.csrf,email:'nobody@local.test',password:'wrong'})).status,429);

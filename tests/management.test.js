@@ -4,7 +4,6 @@ const { applySchema } = require('./helpers/schema');
 const { PGlite } = require('@electric-sql/pglite');
 const { createApp } = require('../src/app');
 const { hashPassword, matches } = require('../src/services/password');
-const { sessions } = require('../src/services/session');
 const { createProductRepository } = require('../src/repositories/products');
 const { recalculatePrice } = require('../src/services/pricing');
 const { transaction } = require('../src/utils/transaction');
@@ -50,9 +49,9 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
         return { status: response.status, location: response.headers.get('location'), text, csrf: text.match(/name="csrf" value="([a-f0-9]+)"/)?.[1] };
       };
     }
-    async function login(request, email) {
+    async function login(request, email, loginPassword = password) {
       const page = await request('/login');
-      assert.equal((await request('/login', { csrf: page.csrf, email, password })).status, 303);
+      assert.equal((await request('/login', { csrf: page.csrf, email, password: loginPassword })).status, 303);
       return (await request('/')).csrf || (await request('/products')).csrf;
     }
     const admin = client(), staff = client(), guest = client();
@@ -60,7 +59,7 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
     await login(staff, 'staff@test.invalid');
     const csrf = (await admin('/users')).csrf;
     const staffCsrf = (await staff('/products')).csrf;
-    const userForm = { csrf, name: 'New employee', email: 'employee@test.invalid', role: 'staff', password };
+    const userForm = { csrf, name: 'New employee', email: 'employee@test.invalid', role: 'staff', password: '9' };
     const product = { csrf, name: 'Tea 50%', categoryId: '1', basePrice: '100000.50', stock: '999', currentPrice: '1' };
     let employeeId, productId;
 
@@ -85,16 +84,16 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
       const row = (await db.query("SELECT * FROM users WHERE email='employee@test.invalid'")).rows[0];
       employeeId = row.id;
       assert.equal(row.name, 'New employee');
-      assert.notEqual(row.password_hash, password);
-      assert.equal(await matches(password, row.password_hash), true);
+      assert.notEqual(row.password_hash, userForm.password);
+      assert.equal(await matches(userForm.password, row.password_hash), true);
       const page = await admin('/users');
       assert.ok(page.text.includes(row.email));
       assert.ok(!page.text.includes(row.password_hash));
       const duplicate = await admin('/users', userForm);
       assert.equal(duplicate.status, 409);
       assert.ok(duplicate.text.includes('value="employee@test.invalid"'));
-      assert.ok(!duplicate.text.includes(password));
-      for (const values of [{ name: '' }, { name: 'x'.repeat(121) }, { email: 'invalid' }, { role: 'superadmin' }, { password: 'lowercase' }, { name: 'Bad\u0000name' }]) {
+      assert.ok(!duplicate.text.includes('value="' + userForm.password + '"'));
+      for (const values of [{ name: '' }, { name: 'x'.repeat(121) }, { email: 'invalid' }, { role: 'superadmin' }, { password: '' }, { password: 'x'.repeat(129) }, { name: 'Bad\u0000name' }]) {
         const response = await admin('/users', { ...userForm, email: 'invalidcase@test.invalid', ...values });
         assert.equal(response.status, 400);
         assert.ok(!response.text.includes(password));
@@ -104,7 +103,7 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
 
     await t.test('locks, unlocks and changes roles while permanently invalidating old sessions', async () => {
       const employee = client();
-      await login(employee, userForm.email);
+      await login(employee, userForm.email, userForm.password);
       assert.equal((await employee('/products')).status, 200);
       const access = { csrf, role: 'staff', active: 'false' };
       assert.equal((await admin(`/users/${employeeId}/access`, access)).status, 303);
@@ -113,10 +112,10 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
       assert.equal(version, 2);
       await admin(`/users/${employeeId}/access`, { ...access, active: 'true' });
       assert.equal((await employee('/products')).location, '/login');
-      await login(employee, userForm.email);
+      await login(employee, userForm.email, userForm.password);
       await admin(`/users/${employeeId}/access`, { ...access, role: 'admin', active: 'true' });
       assert.equal((await employee('/users')).location, '/login');
-      await login(employee, userForm.email);
+      await login(employee, userForm.email, userForm.password);
       assert.equal((await employee('/users')).status, 200);
       await admin(`/users/${employeeId}/access`, { ...access, active: 'true' });
       assert.equal((await employee('/users')).location, '/login');
@@ -297,7 +296,7 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
     });
 
     await t.test('concurrent admin access changes leave one active admin; self-demotion logs out', async () => {
-      await admin('/users', { ...userForm, email: 'secondadmin@test.invalid', role: 'admin' });
+      await admin('/users', { ...userForm, email: 'secondadmin@test.invalid', role: 'admin', password });
       const secondId = (await db.query("SELECT id FROM users WHERE email='secondadmin@test.invalid'")).rows[0].id;
       const second = client();
       await login(second, 'secondadmin@test.invalid');
@@ -313,7 +312,6 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
     });
   } finally {
     if (server?.listening) await new Promise(resolve => server.close(resolve));
-    sessions.clear();
     await db.close();
   }
 });

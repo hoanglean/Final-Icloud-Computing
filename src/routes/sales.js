@@ -9,8 +9,9 @@ const { salePage } = require('../views/stock/sale');
 async function salesRoutes(req, res, { url, user, session, pool, productRepository, inventoryRepository }) {
   if (!['/sales', '/sales/history', '/admin/sales-history'].includes(url.pathname)) return false;
   if (!user) return redirect(res, '/login');
-  const respond = (content, status = 200) => send(res, 'Bán hàng', content, user, session, status, url.pathname);
   const adminHistory = url.pathname === '/admin/sales-history';
+  const pageTitle = url.pathname === '/sales' ? 'Bán hàng' : adminHistory ? 'Lịch sử bán hàng nhân viên' : 'Lịch sử bán của tôi';
+  const respond = (content, status = 200) => send(res, pageTitle, content, user, session, status, url.pathname);
   if (user.role !== (adminHistory ? 'admin' : 'staff')) return respond('<main class="workspace"><h1>Bạn không có quyền sử dụng chức năng này.</h1><a class="text-link" href="/products">Về sản phẩm</a></main>', 403);
   if (req.method !== 'GET' && !(url.pathname === '/sales' && req.method === 'POST')) {
     res.setHeader('Allow', url.pathname === '/sales' ? 'GET, POST' : 'GET');

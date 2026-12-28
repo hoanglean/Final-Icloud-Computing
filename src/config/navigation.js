@@ -18,10 +18,12 @@ const navigation = [
     { path: '/requests/damage', label: 'Báo hàng hỏng / hết hạn', icon: 'alert', staffOnly: true, description: 'Gửi yêu cầu xử lý hàng hỏng, kèm số lượng và lý do.' },
     { path: '/requests', label: 'Yêu cầu của tôi', adminLabel: 'Duyệt yêu cầu', icon: 'check', description: 'Theo dõi trạng thái các yêu cầu trả hàng và hàng hỏng của bạn.', adminDescription: 'Xem toàn bộ yêu cầu trả hàng và hàng hỏng để duyệt hoặc từ chối.' }
   ] },
+  { title: 'Định giá động', items: [
+    { path: '/pricing', label: 'Quy tắc định giá', icon: 'tag', adminOnly: true, description: 'Cấu hình giá cơ sở, ngưỡng tồn kho, mức tăng giảm và tính lại giá.' },
+    { path: '/pricing/history', label: 'Lịch sử giá', icon: 'history', adminOnly: true, description: 'Theo dõi các lần thay đổi giá và nguyên nhân thay đổi.' }
+  ] },
   { title: 'Quản trị', items: [
     { path: '/admin/sales-history', label: 'Lịch sử bán hàng nhân viên', icon: 'history', adminOnly: true, description: 'Xem lịch sử bán hàng của các nhân viên trong cửa hàng.' },
-    { path: '/pricing', label: 'Quy tắc định giá', icon: 'tag', adminOnly: true, description: 'Cấu hình giá cơ sở, ngưỡng tồn kho, mức tăng giảm và tính lại giá.' },
-    { path: '/pricing/history', label: 'Lịch sử giá', icon: 'history', adminOnly: true, description: 'Theo dõi các lần thay đổi giá và nguyên nhân thay đổi.' },
     { path: '/reports', label: 'Báo cáo, thống kê', icon: 'chart', adminOnly: true, description: 'Theo dõi doanh thu sau hoàn trả, tồn kho và biến động giá.' },
     { path: '/users', label: 'Quản lý tài khoản', icon: 'users', adminOnly: true, description: 'Tạo tài khoản, thay đổi vai trò và khóa tài khoản người dùng.' }
   ] }

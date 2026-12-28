@@ -4,7 +4,6 @@ const { applySchema } = require('./helpers/schema');
 const { PGlite } = require('@electric-sql/pglite');
 const { createApp } = require('../src/app');
 const { hashPassword } = require('../src/services/password');
-const { sessions } = require('../src/services/session');
 
 test('category management through authenticated HTTP and PostgreSQL', async t => {
   const db = new PGlite();
@@ -145,7 +144,6 @@ test('category management through authenticated HTTP and PostgreSQL', async t =>
     });
   } finally {
     if (server?.listening) await new Promise(resolve => server.close(resolve));
-    sessions.clear();
     await db.close();
   }
 });
