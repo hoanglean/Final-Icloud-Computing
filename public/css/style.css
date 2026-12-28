@@ -38,7 +38,8 @@ input[aria-invalid="true"] { border-color: var(--color-error); }
 .pill { text-transform: lowercase; }
 
 /* Sign in */
-.login { max-width: var(--container); margin-inline: auto; display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); min-height: calc(100dvh - 56px); }
+body:has(> .login) { display: flex; flex-direction: column; min-height: 100dvh; }
+.login { width: 100%; flex: 1; display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); }
 .intro { display: flex; flex-direction: column; background: var(--color-sidebar); color: var(--color-accent-ink); padding: var(--space-xl) 56px; }
 .intro a:focus-visible { outline-color: var(--color-focus-on-dark); }
 .intro-copy { margin-block: auto; padding: var(--space-2xl) 0; }
