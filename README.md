@@ -21,10 +21,10 @@ Cập nhật ngày **14/11/2026**. Các chức năng chính của bốn thành v
 | Bán hàng và lịch sử bán | Nhân viên bán và xem lịch sử của mình; admin chỉ xem lịch sử bán của nhân viên |
 | Trả hàng, báo hàng hỏng / hết hạn và duyệt yêu cầu | Nhân viên gửi/theo dõi yêu cầu của mình; admin xem, duyệt hoặc từ chối; duyệt cập nhật tồn, giao dịch và giá trong cùng transaction |
 | Quy tắc giá và lịch sử giá | Admin thêm/sửa, bật/tắt, tính lại giá và tra cứu lịch sử theo sản phẩm |
-| Tổng quan và báo cáo | Tổng tồn, cảnh báo, doanh thu thuần SALE trừ RETURN; lọc theo ngày Việt Nam, tổng hợp theo danh mục và biến động giá |
+| Tổng quan và báo cáo | Tổng tồn, cảnh báo, doanh thu thuần SALE trừ RETURN; lọc theo ngày Việt Nam, biểu đồ & tổng hợp theo danh mục và biến động giá |
 | Triển khai Render | Chưa triển khai công khai |
 
-Giao diện V-Inventory có thanh bên theo vai trò, ô tìm sản phẩm theo tên hoặc ID trên thanh trên và hộp thoại xác nhận cho các thao tác như đổi quyền tài khoản, ngừng bán sản phẩm và duyệt yêu cầu. Tổng quan và báo cáo chỉ dành cho admin.
+Giao diện V-Inventory có thanh bên theo vai trò (nhóm **Định giá động** tách riêng cho admin), liên kết nhảy nhanh nội dung chính (skip link), ô tìm sản phẩm theo tên hoặc ID hiển thị cả trên desktop lẫn mobile và hộp thoại xác nhận phân biệt ngữ cảnh (xác nhận tích cực/cảnh báo) cho các thao tác như đổi quyền tài khoản, ngừng bán sản phẩm và duyệt yêu cầu. Tổng quan và báo cáo chỉ dành cho admin.
 
 ## Chạy ứng dụng
 
@@ -60,8 +60,8 @@ Hai tài khoản ban đầu đã được chuyển lên Supabase. Cơ chế tạ
 Các migration hiện có:
 
 - `001_inventory_pricing.sql`: tạo 7 bảng nghiệp vụ, khóa ngoại, ràng buộc, trigger và RLS.
-- `003_app_sessions.sql` tạo bảng lưu phiên đăng nhập.
 - `002_product_images.sql`: thêm `products.image_data` để lưu ảnh và giới hạn dữ liệu ảnh tối đa 2 MB; giữ nguyên sản phẩm hiện có.
+- `003_app_sessions.sql`: tạo bảng lưu phiên đăng nhập bền vững trong PostgreSQL.
 
 Bảy bảng nghiệp vụ: `users`, `categories`, `products`, `stock_movements`, `stock_requests`, `pricing_rules`, `price_history`. `schema_migrations` là bảng kỹ thuật. Tất cả bật RLS; vai trò trình duyệt `anon` và `authenticated` không có quyền đọc hoặc ghi trực tiếp. Node.js dùng kết nối PostgreSQL riêng và kiểm tra quyền tại máy chủ; không dùng Supabase Auth ở bản hiện tại.
 
@@ -97,23 +97,23 @@ Admin vào **Sản phẩm → Thêm sản phẩm/Sửa sản phẩm → Ảnh s�
 
 ## Kho và bán hàng
 
-- Admin vào **Nhập kho**, chọn sản phẩm đang kinh doanh và nhập số lượng nguyên dương. Kiểm kê chỉ cho phép tăng hoặc giảm tồn, bắt buộc ghi lý do; không được giảm quá số lượng hiện có.
-- Nhân viên vào **Bán hàng**, chọn sản phẩm và số lượng. Mỗi lần gửi ghi nhận một sản phẩm; không phải giỏ hàng nhiều sản phẩm. Máy chủ lấy giá hiện tại và kiểm tra tồn, không tin đơn giá từ trình duyệt.
+- Admin vào **Nhập kho**, chọn sản phẩm đang kinh doanh (hỗ trợ tìm kiếm tiếng Việt không dấu hoặc đi thẳng từ cảnh báo tồn thấp với sản phẩm được chọn sẵn) và nhập số lượng nguyên dương. Kiểm kê cho phép tăng/giảm tồn hoặc ghi nhận trực tiếp hàng hỏng, hàng hết hạn; không được giảm quá số lượng hiện có.
+- Nhân viên vào **Bán hàng**, nhập hoặc bấm tăng/giảm (`−`/`+`) số lượng cho một hoặc nhiều sản phẩm trong cùng lượt bán, có lọc chỉ hiện hàng còn tồn, tạm tính trực tiếp, báo lỗi vượt tồn tại chỗ và xóa từng dòng. Máy chủ lấy giá hiện tại, kiểm tra tồn và lưu trọn lượt bán trong cùng transaction, không tin đơn giá từ trình duyệt.
 - Giao dịch bán lưu giá trước khi trừ tồn; giá tính lại sau giao dịch áp dụng cho lần bán tiếp theo. Lỗi ghi lịch sử hoặc tính giá sẽ hoàn tác cả thay đổi tồn.
 - Lịch sử kho, lịch sử bán cá nhân và lịch sử bán của nhân viên dành cho admin hiển thị 20 dòng mỗi trang theo mặc định. Chọn **Hôm nay**, **Hôm qua**, **7 ngày qua** hoặc **Tháng này** theo giờ Việt Nam rồi bấm **Áp dụng**. Các nút chuyển trang giữ bộ lọc đã chọn. Cảnh báo tồn thấp dùng ngưỡng `low_stock` của quy tắc sản phẩm, mặc định 10 khi chưa có quy tắc; trạng thái bật/tắt quy tắc giá hiện không thay đổi ngưỡng cảnh báo này.
 - **Yêu cầu trả hàng** — Nhân viên chọn từ danh sách giao dịch của mình còn có thể trả, rồi nhập số lượng và lý do.
 - **Báo hàng hỏng / hết hạn** — Nhân viên chọn sản phẩm từ danh sách có số tồn hiện tại, chọn tình trạng rồi nhập số lượng và lý do.
-- **Duyệt yêu cầu** — Admin duyệt hoặc từ chối. Khi duyệt, hệ thống cộng lại hàng trả hoặc trừ số hàng hỏng, hết hạn và ghi giao dịch vào lịch sử kho.
+- **Duyệt yêu cầu** — Admin và nhân viên có thể lọc danh sách theo trạng thái (**Tất cả / Chờ duyệt / Đã duyệt / Đã từ chối**). Khi admin duyệt, hệ thống yêu cầu xác nhận rõ ràng, cộng lại hàng trả hoặc trừ số hàng hỏng, hết hạn và ghi giao dịch vào lịch sử kho.
 - Giao dịch bán cũ vẫn được trả khi sản phẩm đã ngừng kinh doanh. Yêu cầu hàng hỏng đã gửi trước khi ngừng bán cũng duyệt được nếu còn đủ tồn. Xử lý yêu cầu không tự mở bán lại sản phẩm; tạo mới yêu cầu hàng hỏng vẫn chỉ chọn sản phẩm đang kinh doanh.
 
 ## Định giá và báo cáo
 
-- Admin vào **Quy tắc định giá** để thêm/sửa ngưỡng tồn thấp, tồn cao, tỷ lệ tăng/giảm, giá sàn/trần; có thể bật/tắt quy tắc hoặc tính lại giá thủ công.
+- Admin vào **Quy tắc định giá** để thêm/sửa ngưỡng tồn thấp, tồn cao, tỷ lệ tăng/giảm, giá sàn/trần (có bảng **mô phỏng giá bán realtime** theo tồn hiện tại, vùng tồn thấp và vùng tồn cao trước khi lưu); có thể bật/tắt quy tắc hoặc tính lại giá thủ công.
 - Khi bật quy tắc: tồn nhỏ hơn hoặc bằng ngưỡng thấp thì tăng giá; tồn lớn hơn hoặc bằng ngưỡng cao thì giảm giá; ở giữa thì dùng giá cơ sở. Luôn tính từ `base_price`, giới hạn trong giá sàn/trần rồi làm tròn đến đồng. Không có hoặc tắt quy tắc thì dùng giá cơ sở.
 - **Lịch sử giá** lọc theo sản phẩm và hiển thị 20 dòng mỗi trang theo mặc định. Các nút chuyển trang giữ sản phẩm đã chọn. Tính lại mà giá không đổi thì không tạo thêm lịch sử.
-- **Tổng quan** hiển thị ba thẻ tổng lượng nhập, tổng lượng bán và doanh thu thuần trên toàn bộ thời gian. Trang có biểu đồ doanh thu theo danh mục, doanh số bán, giá trị hàng trả, số yêu cầu chờ duyệt và hàng tồn thấp. Giá trị tồn kho được tính theo giá cơ sở.
+- **Tổng quan** hiển thị ba thẻ tổng lượng nhập, tổng lượng bán và doanh thu thuần trên toàn bộ thời gian kèm lối tắt xem nhanh báo cáo theo kỳ (hôm nay, 7 ngày, 30 ngày). Trang có biểu đồ doanh thu theo danh mục, doanh số bán, giá trị hàng trả, số yêu cầu chờ duyệt và hàng tồn thấp (kèm liên kết nhập thêm hàng). Giá trị tồn kho được tính theo giá cơ sở.
 - **Báo cáo, thống kê** tính doanh thu thuần bằng tiền SALE trừ tiền RETURN đã ghi nhận. Yêu cầu chưa duyệt, hàng hỏng và điều chỉnh kiểm kê không tính vào doanh thu. Dữ liệu bán/hoàn trả cũ vẫn được giữ khi sản phẩm ngừng kinh doanh.
-- Chọn toàn bộ, hôm nay, 7 ngày, 30 ngày hoặc khoảng ngày tùy chọn rồi bấm **Xem báo cáo**. Khoảng 7/30 ngày gồm ngày hiện tại, theo giờ Việt Nam; ngày không hợp lệ hoặc từ ngày lớn hơn đến ngày sẽ được báo lỗi. Báo cáo có tổng hợp theo danh mục, thống kê biến động giá và xuất CSV theo khoảng thời gian đã chọn.
+- Chọn toàn bộ, hôm nay, 7 ngày, 30 ngày hoặc khoảng ngày tùy chọn (khi chọn ngày, bộ lọc tự chuyển sang chế độ tùy chọn) rồi bấm **Xem báo cáo**. Khoảng 7/30 ngày gồm ngày hiện tại, theo giờ Việt Nam; ngày không hợp lệ hoặc từ ngày lớn hơn đến ngày sẽ được báo lỗi. Báo cáo có biểu đồ & bảng tổng hợp theo danh mục, thống kê biến động giá và xuất CSV theo khoảng thời gian đã chọn.
 
 ## Phân quyền
 
@@ -186,9 +186,10 @@ Final-Icloud/
 │   │   ├── validation.js                 # Kiểm tra ID, tên, giá và trạng thái
 │   │   └── transaction.js                # BEGIN, COMMIT/ROLLBACK và giải phóng client
 │   └── views/
-│       ├── layout.js                     # Bố cục chung, thanh trên và vùng nội dung
+│       ├── layout.js                     # Bố cục chung, skip link, thanh trên và modal xác nhận
 │       ├── sidebar.js                    # Thanh chức năng bên trái theo vai trò
 │       ├── history-controls.js           # Bộ lọc ngày và nút chuyển trang
+│       ├── stock-picker.js               # Bộ chọn sản phẩm/giao dịch kèm tìm kiếm nhanh
 │       ├── auth/
 │       │   ├── login.js                  # Giao diện đăng nhập
 │       │   └── change-password.js        # Giao diện đổi mật khẩu
@@ -196,25 +197,29 @@ Final-Icloud/
 │       │   └── home.js                   # Trang chủ admin và nhân viên
 │       ├── categories/index.js           # Danh sách và biểu mẫu danh mục
 │       ├── products/index.js             # Danh sách, bộ lọc, biểu mẫu sản phẩm và ảnh
-│       ├── stock/index.js                # Biểu mẫu kho/bán hàng, lịch sử và cảnh báo
-│       ├── requests/index.js             # Biểu mẫu, danh sách và thao tác duyệt yêu cầu
-│       ├── pricing/                      # Danh sách, biểu mẫu quy tắc và lịch sử giá
-│       ├── reports/index.js              # Bộ lọc và giao diện báo cáo
+│       ├── stock/
+│       │   ├── index.js                  # Nhập kho, kiểm kê, lịch sử kho và cảnh báo tồn thấp
+│       │   └── sale.js                   # Giao diện bán hàng nhiều sản phẩm (POS)
+│       ├── requests/index.js             # Biểu mẫu, bộ lọc trạng thái và thao tác duyệt yêu cầu
+│       ├── pricing/                      # Danh sách, biểu mẫu quy tắc (mô phỏng giá) và lịch sử giá
+│       ├── reports/index.js              # Bộ lọc, biểu đồ và giao diện báo cáo
 │       └── users/index.js                # Danh sách và biểu mẫu tài khoản
 ├── public/                               # Tệp giao diện tĩnh
 │   ├── css/
 │   │   ├── tokens.css                    # Màu, font, kích thước và khoảng cách dùng chung
 │   │   ├── base.css                      # Nền tảng hiển thị và focus bàn phím
-│   │   └── style.css                     # Bố cục thích ứng và giao diện chức năng
-│   ├── js/app.js                         # Hộp thoại xác nhận thao tác
-│   └── images/                           # Chưa có tệp ảnh
+│   │   └── style.css                     # Bố cục thích ứng desktop/mobile và giao diện chức năng
+│   ├── js/app.js                         # Modal xác nhận, tìm kiếm bỏ dấu, POS, mô phỏng giá & bộ lọc ngày
+│   └── images/
+│       └── favicon.svg                   # Biểu tượng V-Inventory same-origin chuẩn CSP
 ├── database/                             # Thiết lập database; dữ liệu thật ở Supabase
 │   ├── certs/
 │   │   ├── supabase-ca.crt                # Chứng chỉ CA công khai để xác minh TLS
 │   │   └── README.md                      # Nguồn và hướng dẫn chứng chỉ
 │   ├── migrations/
 │   │   ├── 001_inventory_pricing.sql      # Tạo 7 bảng nghiệp vụ, ràng buộc và RLS
-│   │   └── 002_product_images.sql         # Thêm cột ảnh và giới hạn dung lượng
+│   │   ├── 002_product_images.sql         # Thêm cột ảnh và giới hạn dung lượng
+│   │   └── 003_app_sessions.sql           # Tạo bảng lưu phiên đăng nhập PostgreSQL
 │   └── seeds/
 │       └── 001_demo_catalog.sql           # 4 danh mục, 20 sản phẩm minh họa
 ├── scripts/
@@ -227,10 +232,11 @@ Final-Icloud/
 │   ├── categories.test.js                 # Quản lý danh mục qua HTTP và PostgreSQL
 │   ├── management.test.js                 # Tài khoản, sản phẩm, phân quyền và tính giá
 │   ├── product-images.test.js             # Tải ảnh, phân quyền, giới hạn và hoàn tác
-│   ├── inventory-sales.test.js            # Kho, bán hàng, phạm vi lịch sử và rollback
+│   ├── inventory-sales.test.js            # Kho, bán hàng nhiều sản phẩm, phạm vi lịch sử và rollback
 │   ├── requests.test.js                   # Yêu cầu, lý do nhiều dòng, hàng ngừng bán và tích hợp
 │   ├── pricing.test.js                    # Quản lý quy tắc giá và phân quyền
 │   ├── reports.test.js                    # Khoảng ngày, tổng tiền và số liệu báo cáo
+│   ├── ui-ux.test.js                      # Tiêu đề trang, deep-link, lọc trạng thái, POS & mô phỏng giá
 │   └── helpers/schema.js                  # Áp dụng đầy đủ migration cho database thử
 ├── docs/
 │   ├── TEAM.md                           # Phân công và hướng dẫn phối hợp 4 thành viên
@@ -256,9 +262,9 @@ Sơ đồ phản ánh các file trong bản đang phát triển; các file `.git
 npm test
 ```
 
-Chạy lệnh trên trong thư mục dự án sau khi cài thư viện bằng `npm ci`. Lần kiểm thử trên máy ngày 14/11/2026 đạt **106/106 bài**, gồm các ca phân trang qua dòng 100, giữ bộ lọc sản phẩm khi chuyển trang và đối chiếu ngày Việt Nam cho lịch sử bán hàng.
+Chạy lệnh trên trong thư mục dự án sau khi cài thư viện bằng `npm ci`. Lần kiểm thử gần nhất đạt **112/112 bài** (0 lỗi), gồm các ca phân trang qua dòng 100, bán hàng nhiều sản phẩm, đối chiếu ngày Việt Nam và các tiêu chí UI/UX.
 
-[GitHub Actions](https://github.com/hoanglean/Final-Icloud-Computing/actions) dùng Node.js 22, chạy `npm ci` rồi `npm test` khi push lên `main` hoặc mở hay cập nhật PR vào `main`. Để chạy thủ công, chọn **Kiem thu Kho Viet → Run workflow**. Để xem chi tiết, mở lượt chạy rồi chọn **test → Run npm test**. [Lượt chạy đầu tiên](https://github.com/hoanglean/Final-Icloud-Computing/actions/runs/43223565677) đã thành công.
+[GitHub Actions](https://github.com/hoanglean/Final-Icloud-Computing/actions) dùng Node.js 22, chạy `npm ci` rồi `npm test` khi push lên `main` hoặc mở hay cập nhật PR vào `main`. Để chạy thủ công, chọn **Kiểm thử tự động V-Inventory → Run workflow**. Để xem chi tiết, mở lượt chạy rồi chọn **test → Run npm test**. [Lượt chạy đầu tiên](https://github.com/hoanglean/Final-Icloud-Computing/actions/runs/43223565677) đã thành công.
 
 Bộ kiểm thử dùng PGlite với dữ liệu riêng và áp dụng các migration của dự án. Workflow chạy được trước khi deploy Render và không cần thông tin kết nối Supabase. Các bài kiểm thử bao phủ các nhóm chức năng dưới đây.
 
@@ -273,7 +279,7 @@ Bộ kiểm thử dùng PGlite với dữ liệu riêng và áp dụng các migr
 - Trả hàng ngừng kinh doanh, duyệt hàng hỏng đã gửi trước khi ngừng bán, lý do nhiều dòng và doanh thu/lịch sử giá sau xử lý yêu cầu.
 - Quản lý quy tắc giá, báo cáo theo ngày Việt Nam, ngày sai/đảo ngược, giao dịch sát cuối ngày và tổng tiền lớn.
 
-Kiểm tra trình duyệt được thực hiện bằng một lần chạy riêng. Lần kiểm tra giao diện ngày 14/11/2026 có **84 lượt hiển thị** trên Chrome, gồm 28 màn hình theo quyền admin và nhân viên ở ba độ rộng 1366, 1440 và 1920 px. Các màn hình không bị tràn ngang và không phát sinh lỗi chính sách bảo mật.
+Kiểm tra trình duyệt được thực hiện bằng Playwright Chromium ở cả desktop (`1440×900`) và mobile (`390×844`): xác nhận không tràn ngang, cỡ chữ hiển thị ≥ 12 px, 0 lỗi console/CSP, hoạt động đúng cho skip link, deep-link nhập kho, tìm kiếm không dấu tiếng Việt, mô phỏng giá realtime, lọc trạng thái yêu cầu, modal xác nhận qua phím `Enter` và bán hàng POS nhiều sản phẩm.
 
 Đã chạy luồng tạo tài khoản → đổi quyền/khóa/mở khóa → danh mục/sản phẩm/ảnh → quy tắc giá → nhập kho/bán hàng/kiểm kê → gửi/duyệt/từ chối yêu cầu → đối chiếu doanh thu và lịch sử giá. Đổi mật khẩu, hủy phiên cũ, chặn truy cập trái quyền và trả sản phẩm ngừng bán cũng đã được kiểm tra. Các thao tác tạo/sửa dữ liệu này dùng database thử riêng.
 
