@@ -1172,6 +1172,40 @@ main:focus { outline: none; }
 }
 .error-state h1 { font-size: 24px; }
 
+/* Bilingual EN | VI switcher */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
+  background: var(--color-paper);
+  gap: 2px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.lang-option {
+  min-width: 34px;
+  min-height: 28px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.lang-option:hover { color: var(--color-ink); background: rgba(35, 122, 98, 0.08); }
+.lang-option.active { background: var(--color-accent); color: var(--color-accent-ink); }
+.lang-switch-guest {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 20;
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgba(23, 59, 52, 0.1);
+}
+
 /* Mobile & Tablet Ergonomics */
 @media (max-width: 960px) {
   .app-shell { display: flex; flex-direction: column; }

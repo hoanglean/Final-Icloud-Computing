@@ -47,8 +47,8 @@ test('category management through authenticated HTTP and PostgreSQL', async t =>
 
     await t.test('shows real empty state and blocks guest and staff access', async () => {
       assert.equal(page.status, 200);
-      assert.ok(page.text.includes('Chưa có danh mục'));
-      assert.ok(!page.text.includes('ĐANG PHÁT TRIỂN'));
+      assert.ok(page.text.includes('No categories yet'));
+      assert.ok(!page.text.includes('IN DEVELOPMENT'));
       assert.ok(page.text.includes('href="/categories" aria-current="page"'));
       assert.equal((await guest('/categories')).location, '/login');
       assert.equal((await guest('/categories', { name: 'Guest' })).location, '/login');
@@ -78,10 +78,10 @@ test('category management through authenticated HTTP and PostgreSQL', async t =>
       assert.equal((await db.query('SELECT name FROM categories')).rows[0].name, 'Beverages');
       const duplicate = await admin('/categories', { csrf, name: 'beverages' });
       assert.equal(duplicate.status, 409);
-      assert.ok(duplicate.text.includes('Tên danh mục này đã tồn tại'));
+      assert.ok(duplicate.text.includes('This category name already exists'));
       assert.ok(duplicate.text.includes('value="beverages"'));
       const list = await admin(created.location);
-      assert.ok(list.text.includes('Đã thêm danh mục.'));
+      assert.ok(list.text.includes('Category added.'));
       assert.equal(await total(), 1);
     });
 

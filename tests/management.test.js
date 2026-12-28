@@ -141,7 +141,7 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
       const form = await admin('/products/new');
       assert.equal(form.status, 200);
       assert.ok(!form.text.includes('name="sku"'));
-      assert.ok(form.text.includes('id="product-id" value="Tự động tạo khi lưu" readonly'));
+      assert.ok(form.text.includes('id="product-id" value="Auto-generated on save" readonly'));
       const created = await admin('/products', { ...product, id: '2147483647', sku: 'CLIENT-CODE' });
       assert.equal(created.location, '/products?saved=created');
       const row = (await db.query('SELECT * FROM products')).rows[0];
@@ -166,8 +166,8 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
       assert.ok(!found.text.includes('Bread'));
       assert.ok(found.text.includes(`ID: ${productId}`));
       assert.ok((await staff('/products?q=tea')).text.includes('Tea 50%'));
-      for (const secret of ['SKU', 'CLIENT-CODE', 'Giá cơ sở', 'basePrice', 'base_price', '731234.56', 'pricing_rules', 'Thêm sản phẩm', 'Sửa sản phẩm']) assert.ok(!found.text.includes(secret), secret);
-      assert.ok((await admin('/products')).text.includes('Giá cơ sở'));
+      for (const secret of ['SKU', 'CLIENT-CODE', 'Base price', 'Giá cơ sở', 'basePrice', 'base_price', '731234.56', 'pricing_rules', 'Add product', 'Edit product']) assert.ok(!found.text.includes(secret), secret);
+      assert.ok((await admin('/products')).text.includes('Base price'));
       const staffRows = await createProductRepository(pool).list({}, false);
       assert.ok(staffRows.every(row => !Object.hasOwn(row, 'basePrice')));
       assert.ok(staffRows.every(row => !Object.hasOwn(row, 'sku')));
@@ -175,7 +175,7 @@ test('task 1 account and product management through HTTP and PostgreSQL', async 
       assert.ok(!(await staff('/products?q=%25')).text.includes('Bread'));
       assert.ok(!(await staff('/products?category=2')).text.includes('Tea 50%'));
       for (const query of ['status=unexpected', 'category=-1', 'q=' + 'x'.repeat(201)]) assert.equal((await staff('/products?' + query)).status, 400);
-      assert.ok((await staff('/products?q=' + encodeURIComponent("'; DROP TABLE products; --"))).text.includes('Không có sản phẩm phù hợp'));
+      assert.ok((await staff('/products?q=' + encodeURIComponent("'; DROP TABLE products; --"))).text.includes('No matching products'));
       assert.equal((await db.query('SELECT count(*)::integer AS total FROM products')).rows[0].total, 2);
     });
 

@@ -1,4 +1,5 @@
 const { escape } = require('../../utils/html');
+const { getLang } = require('../../utils/i18n');
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 2 }).format(value || 0);
 const count = value => new Intl.NumberFormat('vi-VN').format(value || 0);
@@ -24,7 +25,7 @@ function revenueChart(categories) {
   const span = max - min || 1;
   const x = value => (value - min) / span * 360;
   const zero = x(0);
-  const compact = value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  const compact = value => new Intl.NumberFormat(getLang() === 'en' ? 'en-US' : 'vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
   const bars = shown.map((row, index) => {
     const value = values[index];
     return `<li><div class="chart-label"><span>${escape(row.categoryName)}</span><strong>${money(row.netRevenue)}</strong></div><svg viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true"><rect class="chart-track" width="360" height="12" rx="3"></rect><line class="chart-zero-line" x1="${zero}" x2="${zero}" y1="0" y2="12"></line>${value === 0 ? `<rect class="chart-bar" x="${Math.min(zero, 358)}" width="2" height="12" rx="1"></rect>` : `<rect class="chart-bar${value < 0 ? ' chart-bar-negative' : ''}" x="${Math.min(x(value), zero)}" width="${Math.abs(x(value) - zero)}" height="12" rx="3"></rect>`}</svg></li>`;

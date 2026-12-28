@@ -24,7 +24,7 @@ Cập nhật ngày **14/11/2026**. Các chức năng chính của bốn thành v
 | Tổng quan và báo cáo | Tổng tồn, cảnh báo, doanh thu thuần SALE trừ RETURN; lọc theo ngày Việt Nam, biểu đồ & tổng hợp theo danh mục và biến động giá |
 | Triển khai Render | Chưa triển khai công khai |
 
-Giao diện V-Inventory có thanh bên theo vai trò (nhóm **Định giá động** tách riêng cho admin), liên kết nhảy nhanh nội dung chính (skip link), ô tìm sản phẩm theo tên hoặc ID hiển thị cả trên desktop lẫn mobile và hộp thoại xác nhận phân biệt ngữ cảnh (xác nhận tích cực/cảnh báo) cho các thao tác như đổi quyền tài khoản, ngừng bán sản phẩm và duyệt yêu cầu. Tổng quan và báo cáo chỉ dành cho admin.
+Giao diện V-Inventory hỗ trợ **song ngữ Anh – Việt** (mặc định **tiếng Anh `EN`** khi truy cập, có nút chuyển nhanh `EN | VI` sang **tiếng Việt** ngay trên thanh trên và trang đăng nhập, lưu bền vững qua cookie), thanh bên theo vai trò (nhóm **Định giá động** tách riêng cho admin), liên kết nhảy nhanh nội dung chính (skip link), ô tìm sản phẩm theo tên hoặc ID hiển thị cả trên desktop lẫn mobile và hộp thoại xác nhận phân biệt ngữ cảnh (xác nhận tích cực/cảnh báo) cho các thao tác như đổi quyền tài khoản, ngừng bán sản phẩm và duyệt yêu cầu. Tổng quan và báo cáo chỉ dành cho admin.
 
 ## Chạy ứng dụng
 
@@ -180,6 +180,7 @@ Final-Icloud/
 │   │   └── reports-postgres.js           # Tổng hợp tồn, doanh thu và biến động giá
 │   ├── utils/
 │   │   ├── html.js                       # Escape nội dung trước khi đưa vào HTML
+│   │   ├── i18n.js                       # Hỗ trợ song ngữ Anh (mặc định) – Việt qua cookie & AsyncLocalStorage
 │   │   ├── http.js                       # Đọc form, chuyển hướng và trả trang HTML
 │   │   ├── history.js                    # Phân trang và khoảng ngày theo giờ Việt Nam
 │   │   ├── product-form.js               # Đọc multipart và giới hạn dung lượng tải lên

@@ -1,4 +1,4 @@
-// V-Inventory - Client-side interactions
+// V-Inventory - Client-side interactions (bilingual EN default / VI)
 const normalizeText = value => String(value || '')
   .toLowerCase()
   .normalize('NFD')
@@ -6,11 +6,73 @@ const normalizeText = value => String(value || '')
   .replace(/đ/g, 'd')
   .trim();
 
+const isVi = () => document.body?.dataset.lang === 'vi';
+
 const formatVnd = value => new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
   maximumFractionDigits: 2
 }).format(value);
+
+const formatInt = value => Number(value).toLocaleString(isVi() ? 'vi-VN' : 'en-US');
+
+const uiText = () => isVi()
+  ? {
+      confirmTitle: 'Xác nhận thao tác',
+      confirmOk: 'Đồng ý thực hiện',
+      noImage: 'Chưa chọn ảnh',
+      errInt: 'Nhập số nguyên hợp lệ.',
+      errMin: 'Số lượng tối thiểu là 1.',
+      errMax: max => `Vượt tồn kho (tối đa ${formatInt(max)}).`,
+      removeItem: name => `Bỏ ${name} khỏi lượt bán`,
+      selection: (count, units) => `${count} sản phẩm · ${formatInt(units)} đơn vị`,
+      fixInvalid: 'Vui lòng sửa số lượng không hợp lệ',
+      noneSelected: 'Chưa chọn sản phẩm',
+      ruleErrThreshold: 'Ngưỡng tồn cao phải lớn hơn ngưỡng tồn thấp.',
+      ruleErrDiscount: 'Tỷ lệ giảm giá phải từ 0% đến 100%.',
+      ruleErrPrice: 'Giá trần tối đa phải lớn hơn hoặc bằng giá sàn tối thiểu.',
+      rulePaused: 'Quy tắc đang tạm ngưng',
+      ruleUnchanged: 'Không đổi so với hiện tại',
+      ruleRestoreBase: diff => `Khôi phục giá cơ sở (${diff > 0 ? '+' : ''}${formatVnd(diff)})`,
+      ruleClampMax: 'Chạm giá trần',
+      ruleClampMin: 'Chạm giá sàn',
+      ruleIncNote: inc => `+${inc}% từ giá cơ sở`,
+      ruleDiscNote: disc => `-${disc}% từ giá cơ sở`,
+      zoneLow: 'Vùng tồn thấp',
+      zoneHigh: 'Vùng tồn cao',
+      zoneNormal: 'Vùng tồn bình thường',
+      ruleVsCurrent: (zone, diff) => diff === 0
+        ? `${zone} · Không đổi so với hiện tại`
+        : `${zone} · ${diff > 0 ? '+' : ''}${formatVnd(diff)} so với hiện tại`
+    }
+  : {
+      confirmTitle: 'Confirm action',
+      confirmOk: 'Confirm',
+      noImage: 'No image selected',
+      errInt: 'Enter a valid whole number.',
+      errMin: 'Minimum quantity is 1.',
+      errMax: max => `Exceeds available stock (max ${formatInt(max)}).`,
+      removeItem: name => `Remove ${name} from sale`,
+      selection: (count, units) => `${count} ${count === 1 ? 'product' : 'products'} · ${formatInt(units)} ${units === 1 ? 'unit' : 'units'}`,
+      fixInvalid: 'Please fix invalid quantities',
+      noneSelected: 'No products selected',
+      ruleErrThreshold: 'High-stock threshold must be greater than low-stock threshold.',
+      ruleErrDiscount: 'Discount percentage must be between 0% and 100%.',
+      ruleErrPrice: 'Maximum price must be greater than or equal to minimum price.',
+      rulePaused: 'Rule is paused',
+      ruleUnchanged: 'No change from current price',
+      ruleRestoreBase: diff => `Restores base price (${diff > 0 ? '+' : ''}${formatVnd(diff)})`,
+      ruleClampMax: 'Capped at max price',
+      ruleClampMin: 'Floored at min price',
+      ruleIncNote: inc => `+${inc}% from base price`,
+      ruleDiscNote: disc => `-${disc}% from base price`,
+      zoneLow: 'Low-stock zone',
+      zoneHigh: 'High-stock zone',
+      zoneNormal: 'Normal stock zone',
+      ruleVsCurrent: (zone, diff) => diff === 0
+        ? `${zone} · No change from current price`
+        : `${zone} · ${diff > 0 ? '+' : ''}${formatVnd(diff)} vs current`
+    };
 
 document.addEventListener('DOMContentLoaded', () => {
   setupConfirmModal();
@@ -30,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (productImage) {
     const fileName = document.getElementById('product-image-name');
     productImage.addEventListener('change', () => {
-      fileName.textContent = productImage.files[0]?.name || 'Chưa chọn ảnh';
+      fileName.textContent = productImage.files[0]?.name || uiText().noImage;
     });
   }
 });
@@ -52,11 +114,12 @@ function setupConfirmModal() {
   function openConfirm(trigger) {
     if (!trigger?.form) return false;
     if (!trigger.form.reportValidity()) return true;
+    const text = uiText();
     const tone = trigger.dataset.confirmTone === 'primary' ? 'primary' : 'danger';
     pendingSubmitter = trigger;
-    confirmTitle.textContent = trigger.dataset.confirmTitle || 'Xác nhận thao tác';
+    confirmTitle.textContent = trigger.dataset.confirmTitle || text.confirmTitle;
     confirmMsg.textContent = trigger.dataset.confirm;
-    confirmOk.textContent = trigger.dataset.confirmLabel || 'Đồng ý thực hiện';
+    confirmOk.textContent = trigger.dataset.confirmLabel || text.confirmOk;
     confirmOk.classList.toggle('button-danger', tone === 'danger');
     confirmIcon.classList.toggle('modal-icon-danger', tone === 'danger');
     confirmIcon.classList.toggle('modal-icon-primary', tone === 'primary');
@@ -200,6 +263,7 @@ function setupSaleForm(form) {
   function validateRow(row, input) {
     const errorEl = row.querySelector('.sale-row-error');
     if (!errorEl) return true;
+    const text = uiText();
     if (input.disabled || (input.value === '' && !input.validity.badInput)) {
       errorEl.hidden = true;
       errorEl.textContent = '';
@@ -209,11 +273,11 @@ function setupSaleForm(form) {
     const max = Number(input.max);
     let message = '';
     if (input.validity.badInput || !/^\d+$/.test(input.value.trim())) {
-      message = 'Nhập số nguyên hợp lệ.';
+      message = text.errInt;
     } else if (input.valueAsNumber < 1) {
-      message = 'Số lượng tối thiểu là 1.';
+      message = text.errMin;
     } else if (input.valueAsNumber > max) {
-      message = `Vượt tồn kho (tối đa ${max.toLocaleString('vi-VN')}).`;
+      message = text.errMax(max);
     }
     if (message) {
       errorEl.textContent = message;
@@ -228,6 +292,7 @@ function setupSaleForm(form) {
   }
 
   function updateTotal() {
+    const text = uiText();
     let totalCents = 0n;
     let units = 0;
     let hasInvalid = false;
@@ -247,12 +312,12 @@ function setupSaleForm(form) {
       const line = document.createElement('li');
       line.className = 'sale-selected-item';
       const label = document.createElement('span');
-      label.textContent = `${quantity.toLocaleString('vi-VN')} × ${productNames[index]}`;
+      label.textContent = `${formatInt(quantity)} × ${productNames[index]}`;
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'sale-remove-item';
       removeBtn.textContent = '×';
-      removeBtn.setAttribute('aria-label', `Bỏ ${productNames[index]} khỏi lượt bán`);
+      removeBtn.setAttribute('aria-label', text.removeItem(productNames[index]));
       removeBtn.addEventListener('click', () => {
         input.value = '';
         updateTotal();
@@ -265,8 +330,8 @@ function setupSaleForm(form) {
     }
     selectedProducts.replaceChildren(...selected);
     selection.textContent = selected.length
-      ? `${selected.length} sản phẩm · ${units.toLocaleString('vi-VN')} đơn vị`
-      : hasInvalid ? 'Vui lòng sửa số lượng không hợp lệ' : 'Chưa chọn sản phẩm';
+      ? text.selection(selected.length, units)
+      : hasInvalid ? text.fixInvalid : text.noneSelected;
     if (clearAllBtn) clearAllBtn.hidden = selected.length === 0 && !hasInvalid;
     const amount = String(totalCents / 100n) + '.' + String(totalCents % 100n).padStart(2, '0');
     totalOutput.textContent = formatVnd(Number(amount));
@@ -346,14 +411,15 @@ function setupPricingRulePreview(form) {
   const highPriceEl = document.getElementById('preview-high-price');
   const highNoteEl = document.getElementById('preview-high-note');
 
-  function calc(raw, minP, maxP) {
+  function calc(raw, minP, maxP, text) {
     const clamped = Math.min(maxP, Math.max(minP, raw));
     const rounded = Math.min(999999999999, Math.round(clamped));
-    const clampNote = raw > maxP ? 'Chạm giá trần' : raw < minP ? 'Chạm giá sàn' : '';
+    const clampNote = raw > maxP ? text.ruleClampMax : raw < minP ? text.ruleClampMin : '';
     return { price: rounded, clampNote };
   }
 
   function render() {
+    const text = uiText();
     const lowStock = Number(lowInput.value);
     const highStock = Number(highInput.value);
     const inc = Number(incInput.value);
@@ -364,13 +430,13 @@ function setupPricingRulePreview(form) {
 
     const issues = [];
     if (!Number.isFinite(lowStock) || !Number.isFinite(highStock) || highStock <= lowStock) {
-      issues.push('Ngưỡng tồn cao phải lớn hơn ngưỡng tồn thấp.');
+      issues.push(text.ruleErrThreshold);
     }
     if (!Number.isFinite(disc) || disc < 0 || disc > 100) {
-      issues.push('Tỷ lệ giảm giá phải từ 0% đến 100%.');
+      issues.push(text.ruleErrDiscount);
     }
     if (!Number.isFinite(minP) || !Number.isFinite(maxP) || maxP < minP) {
-      issues.push('Giá trần tối đa phải lớn hơn hoặc bằng giá sàn tối thiểu.');
+      issues.push(text.ruleErrPrice);
     }
 
     if (issues.length) {
@@ -382,37 +448,35 @@ function setupPricingRulePreview(form) {
 
     errorEl.hidden = true;
     gridEl.hidden = false;
-    lowThEl.textContent = lowStock.toLocaleString('vi-VN');
-    highThEl.textContent = highStock.toLocaleString('vi-VN');
+    lowThEl.textContent = formatInt(lowStock);
+    highThEl.textContent = formatInt(highStock);
 
     const baseRounded = Math.min(999999999999, Math.round(basePrice));
     if (!enabled) {
       lowPriceEl.textContent = formatVnd(baseRounded);
-      lowNoteEl.textContent = 'Quy tắc đang tạm ngưng';
+      lowNoteEl.textContent = text.rulePaused;
       highPriceEl.textContent = formatVnd(baseRounded);
-      highNoteEl.textContent = 'Quy tắc đang tạm ngưng';
+      highNoteEl.textContent = text.rulePaused;
       nowPriceEl.textContent = formatVnd(baseRounded);
       const diff = baseRounded - currentPrice;
-      nowNoteEl.textContent = diff === 0 ? 'Không đổi so với hiện tại' : `Khôi phục giá cơ sở (${diff > 0 ? '+' : ''}${formatVnd(diff)})`;
+      nowNoteEl.textContent = diff === 0 ? text.ruleUnchanged : text.ruleRestoreBase(diff);
       return;
     }
 
-    const lowSim = calc(basePrice * (1 + inc / 100), minP, maxP);
-    const highSim = calc(basePrice * (1 - disc / 100), minP, maxP);
+    const lowSim = calc(basePrice * (1 + inc / 100), minP, maxP, text);
+    const highSim = calc(basePrice * (1 - disc / 100), minP, maxP, text);
     const nowRaw = stock <= lowStock ? basePrice * (1 + inc / 100) : stock >= highStock ? basePrice * (1 - disc / 100) : basePrice;
-    const nowSim = calc(nowRaw, minP, maxP);
+    const nowSim = calc(nowRaw, minP, maxP, text);
 
     lowPriceEl.textContent = formatVnd(lowSim.price);
-    lowNoteEl.textContent = lowSim.clampNote || `+${inc}% từ giá cơ sở`;
+    lowNoteEl.textContent = lowSim.clampNote || text.ruleIncNote(inc);
     highPriceEl.textContent = formatVnd(highSim.price);
-    highNoteEl.textContent = highSim.clampNote || `-${disc}% từ giá cơ sở`;
+    highNoteEl.textContent = highSim.clampNote || text.ruleDiscNote(disc);
     nowPriceEl.textContent = formatVnd(nowSim.price);
 
     const diff = nowSim.price - currentPrice;
-    const zone = stock <= lowStock ? 'Vùng tồn thấp' : stock >= highStock ? 'Vùng tồn cao' : 'Vùng tồn bình thường';
-    nowNoteEl.textContent = diff === 0
-      ? `${zone} · Không đổi so với hiện tại`
-      : `${zone} · ${diff > 0 ? '+' : ''}${formatVnd(diff)} so với hiện tại`;
+    const zone = stock <= lowStock ? text.zoneLow : stock >= highStock ? text.zoneHigh : text.zoneNormal;
+    nowNoteEl.textContent = text.ruleVsCurrent(zone, diff);
   }
 
   preview.hidden = false;

@@ -255,15 +255,15 @@ test('dashboard and reports HTTP routes integration', async t => {
   await t.test('admin accesses real dashboard and reports without placeholder', async () => {
     const adminHome = await admin('/admin');
     assert.equal(adminHome.status, 200);
-    assert.ok(adminHome.text.includes('Tổng quan cửa hàng'));
-    assert.ok(adminHome.text.includes('Giá trị vốn tồn kho'));
-    assert.ok(!adminHome.text.includes('ĐANG PHÁT TRIỂN'));
+    assert.ok(adminHome.text.includes('Store overview'));
+    assert.ok(adminHome.text.includes('Inventory cost valuation'));
+    assert.ok(!adminHome.text.includes('IN DEVELOPMENT'));
 
     const reports = await admin('/reports');
     assert.equal(reports.status, 200);
-    assert.ok(reports.text.includes('Báo cáo kinh doanh'));
-    assert.ok(reports.text.includes('Doanh thu thuần'));
-    assert.ok(!reports.text.includes('ĐANG PHÁT TRIỂN'));
+    assert.ok(reports.text.includes('Business reports'));
+    assert.ok(reports.text.includes('Net revenue'));
+    assert.ok(!reports.text.includes('IN DEVELOPMENT'));
     assert.ok(reports.text.includes('href="/reports" aria-current="page"'));
   });
 
@@ -277,8 +277,8 @@ test('dashboard and reports HTTP routes integration', async t => {
     }
     assert.deepEqual(stats.categoryRevenue, []);
     const page = await admin('/admin');
-    for (const label of ['Tổng lượng nhập', 'Tổng lượng bán', 'Doanh thu thuần', 'Doanh thu theo danh mục']) assert.ok(page.text.includes(label));
-    assert.ok(page.text.includes('Chưa có dữ liệu doanh thu'));
+    for (const label of ['Total units received', 'Total units sold', 'Net revenue', 'Revenue by category']) assert.ok(page.text.includes(label));
+    assert.ok(page.text.includes('No revenue data yet'));
     assert.ok(!page.text.includes('type="date"'));
     const denied = await staff('/admin', null, { headers: { accept: 'application/json' } });
     assert.equal(denied.status, 403);
@@ -288,7 +288,7 @@ test('dashboard and reports HTTP routes integration', async t => {
   await t.test('reports route supports period query filter', async () => {
     const todayReport = await admin('/reports?period=today');
     assert.equal(todayReport.status, 200);
-    assert.ok(todayReport.text.includes('Báo cáo kinh doanh'));
+    assert.ok(todayReport.text.includes('Business reports'));
 
     const rangeReport = await admin('/reports?period=custom&from_date=2026-01-01&to_date=2026-12-31');
     assert.equal(rangeReport.status, 200);
@@ -343,8 +343,8 @@ test('dashboard and reports HTTP routes integration', async t => {
   await t.test('exports business report to CSV file ', async () => {
     const csvRes = await admin('/reports/export?period=all');
     assert.equal(csvRes.status, 200);
-        assert.ok(csvRes.text.includes('BÁO CÁO KINH DOANH VÀ BIẾN ĐỘNG GIÁ - V-INVENTORY'));
-    assert.ok(csvRes.text.includes('Doanh thu thuần (Net Revenue)'));
+    assert.ok(csvRes.text.includes('BUSINESS & DYNAMIC PRICING REPORT - V-INVENTORY'));
+    assert.ok(csvRes.text.includes('"Net Revenue"'));
   });
 });
 

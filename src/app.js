@@ -5,6 +5,8 @@ const crypto = require('node:crypto');
 const { hashPassword } = require('./services/password');
 const { resolveAuth } = require('./middleware/auth');
 const { securityHeaders } = require('./middleware/security');
+const { resolveLang, runWithLang, setLangCookie, safeReturnPath, translateHtml, SUPPORTED_LANGS } = require('./utils/i18n');
+const { readForm, redirect } = require('./utils/http');
 const { authRoutes } = require('./routes/auth');
 const { pageRoutes } = require('./routes/pages');
 const { createPool } = require('./db');
@@ -47,8 +49,10 @@ async function createApp({ pool = createPool() } = {}) {
   cleanup.unref();
   const server = http.createServer(async (req, res) => {
     securityHeaders(res);
+    const url = new URL(req.url, 'http://localhost');
+    const lang = resolveLang(req);
+    return runWithLang(lang, url.pathname + url.search, async () => {
     try {
-      const url = new URL(req.url, 'http://localhost');
       if (['/style.css', '/tokens.css', '/base.css', '/app.js'].includes(url.pathname) && req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/css; charset=utf-8' });
         return res.end(fs.readFileSync(path.join(root, url.pathname.endsWith('.js') ? 'public/js/app.js' : 'public/css' + url.pathname)));
@@ -61,6 +65,7 @@ async function createApp({ pool = createPool() } = {}) {
       const users = await userRepository.all();
       const context = {
         url,
+        lang,
         ...await resolveAuth(req, res, users, pool),
         users,
         userRepository,
@@ -74,6 +79,20 @@ async function createApp({ pool = createPool() } = {}) {
         attempts,
         dummyHash
       };
+      if (url.pathname === '/language' && req.method === 'POST') {
+        if (!(req.headers['content-type'] || '').toLowerCase().startsWith('application/x-www-form-urlencoded')) {
+          res.writeHead(415, { 'Content-Type': 'text/plain; charset=utf-8' });
+          return res.end('Unsupported form');
+        }
+        const form = await readForm(req);
+        if (!form.csrf || form.csrf !== context.session.csrf) {
+          res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+          return res.end('Invalid form session');
+        }
+        const nextLang = SUPPORTED_LANGS.has(form.lang) ? form.lang : lang;
+        setLangCookie(res, nextLang);
+        return redirect(res, safeReturnPath(form.returnTo || '/'));
+      }
       if (url.pathname === '/categories' || url.pathname.startsWith('/categories/')) return await categoryRoutes(req, res, context);
       if (url.pathname === '/products' || url.pathname.startsWith('/products/')) return await productRoutes(req, res, context);
       if (url.pathname === '/users' || url.pathname.startsWith('/users/')) return await userRoutes(req, res, context);
@@ -93,8 +112,10 @@ async function createApp({ pool = createPool() } = {}) {
       if (!res.headersSent) {
         res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
       }
-      res.end(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lỗi hệ thống | V-Inventory</title><link rel="stylesheet" href="/style.css"></head><body><main class="workspace narrow"><section class="card error-state"><p class="page-eyebrow">SỰ CỐ HỆ THỐNG · ${status}</p><h1>Không thể xử lý yêu cầu</h1><p class="muted">${message}</p><a class="button" href="/">Về trang chủ</a></section></main></body></html>`);
+      const errHtml = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lỗi hệ thống | V-Inventory</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/style.css"></head><body data-lang="${lang}"><main class="workspace narrow"><section class="card error-state"><p class="page-eyebrow">SỰ CỐ HỆ THỐNG · ${status}</p><h1>Không thể xử lý yêu cầu</h1><p class="muted">${message}</p><a class="button" href="/">Về trang chủ</a></section></main></body></html>`;
+      res.end(translateHtml(errHtml, lang));
     }
+    });
   });
   server.on('close', () => { clearInterval(cleanup); pool.end().catch(() => {}); });
   return server;

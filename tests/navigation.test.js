@@ -24,21 +24,21 @@ test('staff navigation shows daily work and server rejects admin pages', () => {
     const module = visit(path, staff);
     assert.equal(module.status, 200, path);
     assert.ok(module.html.includes(`href="${path}" aria-current="page"`), path);
-    assert.ok(module.html.includes('ĐANG PHÁT TRIỂN'));
+    assert.ok(module.html.includes('IN DEVELOPMENT'));
   }
   for (const path of ['/categories', '/inventory/receive', '/inventory/adjust', '/inventory/history', '/admin/sales-history', '/pricing', '/pricing/history', '/reports', '/users']) {
     assert.ok(!page.html.includes(`href="${path}"`), path);
     assert.equal(visit(path, staff).status, 403, path);
     assert.equal(visit(path, admin).status, 200, path);
   }
-  assert.ok(page.html.includes('Yêu cầu của tôi'));
-  assert.ok(!page.html.includes('Duyệt yêu cầu'));
+  assert.ok(page.html.includes('My requests'));
+  assert.ok(!page.html.includes('Review requests'));
   assert.ok(!page.html.includes('class="welcome"'));
 });
 
 test('admin menu links work and highlight only the selected page', () => {
   const page = visit('/admin', admin);
-  assert.ok(page.html.includes('Duyệt yêu cầu'));
+  assert.ok(page.html.includes('Review requests'));
   const links = [...page.html.matchAll(/class="sidebar-link[^"]*" href="([^"]+)"/g)];
   assert.equal(links.length, 13);
   assert.ok(!links.some(([, path]) => path === '/requests/return'));
@@ -59,14 +59,14 @@ test('admin cannot sell or view personal sales history and sees staff history un
     assert.equal(visit(path, admin).status, 403);
     assert.equal(visit(path, staff).status, 200);
   }
-  assert.ok(!page.html.includes('<h2>Bán hàng</h2>'));
-  assert.ok(!page.html.includes('Lịch sử bán của tôi'));
-  const management = page.html.match(/<section class="sidebar-group"><h2>Quản trị<\/h2>(.*?)<\/section>/s)?.[1];
+  assert.ok(!page.html.includes('<h2>Sales</h2>'));
+  assert.ok(!page.html.includes('My sales history'));
+  const management = page.html.match(/<section class="sidebar-group"><h2>Admin<\/h2>(.*?)<\/section>/s)?.[1];
   assert.ok(management?.includes('href="/admin/sales-history"'));
   const history = visit('/admin/sales-history', admin);
   assert.equal(history.status, 200);
-  assert.ok(history.html.includes('<h1>Lịch sử bán hàng nhân viên</h1>'));
-  assert.ok(history.html.includes('Xem lịch sử bán hàng của các nhân viên trong cửa hàng.'));
+  assert.ok(history.html.includes('<h1>Staff sales history</h1>'));
+  assert.ok(history.html.includes('View sales history recorded by store staff.'));
   assert.equal(visit('/admin/sales-history', staff).status, 403);
 });
 

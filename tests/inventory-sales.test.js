@@ -199,7 +199,7 @@ test('integrated inventory and sales through authenticated HTTP and PostgreSQL',
       assert.ok(all.some(row => row.userId === 3));
       assert.ok(all.every(row => row.type === 'SALE'));
       assert.ok((await admin('/admin/sales-history')).text.includes('Other staff only product'));
-      assert.ok((await admin('/inventory/history')).text.includes('Nhập kho'));
+      assert.ok((await admin('/inventory/history')).text.includes('Receive stock'));
     });
 
     await t.test('low-stock results respect thresholds and active status without returning pricing rules to staff', async () => {
@@ -272,13 +272,13 @@ test('integrated inventory and sales through authenticated HTTP and PostgreSQL',
         assert.equal(older.length, 5);
         assert.ok(older.every(row => row.userId === 2 && new Date(row.createdAt).getTime() === Date.parse(fromDate)));
         const listing = await staff(route + '?period=yesterday&page_size=50');
-        assert.ok(listing.text.includes('Hiển thị 1–50 / 105 mục'));
+        assert.ok(listing.text.includes('Showing 1–50 of 105 items'));
         assert.ok(listing.text.includes('period=yesterday&amp;page_size=50&amp;page=2'));
         assert.ok(!listing.text.includes('btn-print-receipt'));
         const adminSales = await admin('/admin/sales-history?period=yesterday&page=999');
-        assert.ok(adminSales.text.includes('Hiển thị 101–106 / 106 mục'));
+        assert.ok(adminSales.text.includes('Showing 101–106 of 106 items'));
         const stockHistory = await admin('/inventory/history?period=yesterday');
-        assert.ok(stockHistory.text.includes('Hiển thị 1–20 / 107 mục'));
+        assert.ok(stockHistory.text.includes('Showing 1–20 of 107 items'));
       } finally {
         await db.exec('ROLLBACK');
       }

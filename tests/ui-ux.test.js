@@ -53,17 +53,25 @@ test('UI/UX enhancements: titles, deep-links, request status filters, POS, prici
     const base = `http://127.0.0.1:${server.address().port}`;
 
     function client() {
-      let cookie = '';
+      const cookies = new Map();
       return async (route, form) => {
+        const cookieHeader = [...cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
         const res = await fetch(base + route, {
           method: form ? 'POST' : 'GET',
           redirect: 'manual',
-          headers: { cookie, ...(form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}) },
+          headers: { cookie: cookieHeader, ...(form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}) },
           ...(form ? { body: new URLSearchParams(form) } : {})
         });
-        if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
+        const setCookies = typeof res.headers.getSetCookie === 'function'
+          ? res.headers.getSetCookie()
+          : (res.headers.has('set-cookie') ? [res.headers.get('set-cookie')] : []);
+        for (const sc of setCookies) {
+          const [pair] = sc.split(';');
+          const eq = pair.indexOf('=');
+          if (eq > 0) cookies.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+        }
         const text = await res.text();
-        return { status: res.status, text, csrf: text.match(/name="csrf" value="([a-f0-9]+)"/)?.[1] };
+        return { status: res.status, location: res.headers.get('location'), text, csrf: text.match(/name="csrf" value="([a-f0-9]+)"/)?.[1] };
       };
     }
 
@@ -73,26 +81,49 @@ test('UI/UX enhancements: titles, deep-links, request status filters, POS, prici
       assert.equal((await req('/login', { csrf: login.csrf, email: `${role}@test.invalid`, password: 'Testing@123' })).status, 303);
     }
 
-    await t.test('renders skip-link, accurate page titles, and deep-links for low-stock receiving', async () => {
+    await t.test('defaults to English and switches cleanly between English and Vietnamese', async () => {
       const dashboard = await admin('/admin');
+      assert.ok(dashboard.text.includes('<html lang="en">'));
+      assert.ok(dashboard.text.includes('Store overview'));
       assert.ok(dashboard.text.includes('class="skip-link" href="#main-content"'));
       assert.ok(dashboard.text.includes('id="main-content"'));
       assert.ok(dashboard.text.includes('/inventory/receive?product_id=1'));
 
       const lowStock = await admin('/inventory/low-stock');
-      assert.ok(lowStock.text.includes('<title>Cảnh báo tồn thấp | V-Inventory</title>'));
+      assert.ok(lowStock.text.includes('<title>Low-stock alerts | V-Inventory</title>'));
       assert.ok(lowStock.text.includes('/inventory/receive?product_id=1'));
       assert.ok(lowStock.text.includes('class="table-scroll"'));
 
       const receive = await admin('/inventory/receive?product_id=1');
-      assert.ok(receive.text.includes('<title>Nhập kho | V-Inventory</title>'));
+      assert.ok(receive.text.includes('<title>Receive stock | V-Inventory</title>'));
       assert.match(receive.text, /type="radio" name="product_id" value="1" required checked/);
 
       const salesHist = await admin('/admin/sales-history');
-      assert.ok(salesHist.text.includes('<title>Lịch sử bán hàng nhân viên | V-Inventory</title>'));
+      assert.ok(salesHist.text.includes('<title>Staff sales history | V-Inventory</title>'));
 
       const pricingHist = await admin('/pricing/history');
-      assert.ok(pricingHist.text.includes('<title>Lịch sử biến động giá | V-Inventory</title>'));
+      assert.ok(pricingHist.text.includes('<title>Price change history | V-Inventory</title>'));
+
+      // Reject open redirect & missing CSRF on POST /language
+      assert.equal((await admin('/language', { lang: 'vi', returnTo: '/admin' })).status, 403);
+      const switchedVi = await admin('/language', { csrf: dashboard.csrf, lang: 'vi', returnTo: '//evil.example' });
+      assert.equal(switchedVi.status, 303);
+      assert.equal(switchedVi.location, '/');
+
+      // Verify Vietnamese mode across HTML and CSV export
+      const viDash = await admin('/admin');
+      assert.ok(viDash.text.includes('<html lang="vi">'));
+      assert.ok(viDash.text.includes('Tổng quan cửa hàng'));
+      const viCsv = await admin('/reports/export?period=all');
+      assert.ok(viCsv.text.includes('BÁO CÁO KINH DOANH VÀ BIẾN ĐỘNG GIÁ - V-INVENTORY'));
+
+      // Switch back to English and verify returnTo preservation
+      const switchedEn = await admin('/language', { csrf: viDash.csrf, lang: 'en', returnTo: '/inventory/low-stock' });
+      assert.equal(switchedEn.status, 303);
+      assert.equal(switchedEn.location, '/inventory/low-stock');
+      const enLowStock = await admin('/inventory/low-stock');
+      assert.ok(enLowStock.text.includes('<html lang="en">'));
+      assert.ok(enLowStock.text.includes('<title>Low-stock alerts | V-Inventory</title>'));
     });
 
     await t.test('filters requests by status tab and marks confirm modal tones properly', async () => {

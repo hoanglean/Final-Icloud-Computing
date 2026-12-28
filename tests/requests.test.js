@@ -118,7 +118,7 @@ test('return and damaged-stock requests through authenticated HTTP and PostgreSQ
 
       const overReserved = await staff('/requests/return', { csrf: staffCsrf, sale_id: String(sale.id), quantity: '2', reason: 'Too many' });
       assert.equal(overReserved.status, 409);
-      assert.ok(overReserved.text.includes('vượt số lượng còn có thể trả'));
+      assert.ok(overReserved.text.includes('exceeds remaining returnable quantity'));
       const otherSaleRequest = await staff('/requests/return', { csrf: staffCsrf, sale_id: String(otherSale.id), quantity: '1', reason: 'Not mine' });
       assert.equal(otherSaleRequest.status, 403);
       assert.equal(await count('stock_requests'), 1);

@@ -328,21 +328,21 @@ test('pricing routes through authenticated HTTP and PostgreSQL', async t => {
   await t.test('admin accesses real pricing page and history without placeholder', async () => {
     const page = await admin('/pricing');
     assert.equal(page.status, 200);
-    assert.ok(page.text.includes('Quy tắc định giá'));
-    assert.ok(!page.text.includes('ĐANG PHÁT TRIỂN'));
+    assert.ok(page.text.includes('Pricing rules'));
+    assert.ok(!page.text.includes('IN DEVELOPMENT'));
     assert.ok(page.text.includes('Mineral Water'));
     assert.ok(page.text.includes('href="/pricing" aria-current="page"'));
 
     const historyPage = await admin('/pricing/history');
     assert.equal(historyPage.status, 200);
-    assert.ok(historyPage.text.includes('Lịch sử biến động giá'));
-    assert.ok(!historyPage.text.includes('ĐANG PHÁT TRIỂN'));
+    assert.ok(historyPage.text.includes('Price change history'));
+    assert.ok(!historyPage.text.includes('IN DEVELOPMENT'));
   });
 
   await t.test('saves pricing rule via HTTP POST and applies new price', async () => {
     const editPage = await admin('/pricing/1/edit');
     assert.equal(editPage.status, 200);
-    assert.ok(editPage.text.includes('Cấu hình quy tắc định giá'));
+    assert.ok(editPage.text.includes('Configure pricing rule'));
     const csrf = editPage.csrf;
 
     // Reject without CSRF
@@ -364,7 +364,7 @@ test('pricing routes through authenticated HTTP and PostgreSQL', async t => {
     assert.ok(saved.location.includes('/pricing?saved=rule_saved'));
 
     const listPage = await admin(saved.location);
-    assert.ok(listPage.text.includes('Đã lưu quy tắc định giá'));
+    assert.ok(listPage.text.includes('Pricing rule saved'));
     assert.ok(listPage.text.includes('6.000'));
 
     // Check history updated
@@ -384,7 +384,7 @@ test('pricing routes through authenticated HTTP and PostgreSQL', async t => {
     assert.ok(toggle.location.includes('/pricing?saved=rule_toggled'));
 
     const afterToggle = await admin(toggle.location);
-    assert.ok(afterToggle.text.includes('Đã cập nhật trạng thái quy tắc'));
+    assert.ok(afterToggle.text.includes('Pricing rule status updated'));
     assert.ok(afterToggle.text.includes('5.000')); // restored base price
 
     // Manual recalculate
@@ -397,7 +397,7 @@ test('pricing routes through authenticated HTTP and PostgreSQL', async t => {
     const res = await admin('/pricing?q=Mineral+Water');
     assert.equal(res.status, 200);
     assert.ok(res.text.includes('Mineral Water'));
-    assert.ok(res.text.includes('phù hợp bộ lọc'));
+    assert.ok(res.text.includes('matching filters'));
   });
 
   await t.test('enforces HTTP methods strictly', async () => {
@@ -423,7 +423,7 @@ test('pricing routes through authenticated HTTP and PostgreSQL', async t => {
       await db.exec("INSERT INTO price_history(product_id,old_price,new_price,reason) SELECT 2,1000,2000,'Pagination test' FROM generate_series(1,101)");
       const filters = '/pricing/history?product_id=2&page_size=100';
       const first = await admin(filters);
-      assert.ok(first.text.includes('Hiển thị 1–100 / 101 mục'));
+      assert.ok(first.text.includes('Showing 1–100 of 101 items'));
       assert.ok(first.text.includes('product_id=2&amp;page_size=100&amp;page=2'));
       const last = await admin(filters + '&page=2', undefined, { headers: { accept: 'application/json' } });
       const rows = JSON.parse(last.text);

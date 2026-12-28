@@ -4,47 +4,80 @@ const { homePage } = require('../views/dashboard/home');
 const { reportsPage } = require('../views/reports');
 const { invalid } = require('../utils/validation');
 const { escape } = require('../utils/html');
+const { getLang, t } = require('../utils/i18n');
 
-function generateReportsCsv({ summary, byCategory, fluctuations, filters }) {
-  const periodMap = {
-    all: 'Toàn bộ thời gian',
-    today: 'Hôm nay',
-    '7_days': '7 ngày gần nhất',
-    '30_days': '30 ngày gần nhất',
-    custom: `Tùy chọn (${filters.fromDate || '...'} đến ${filters.toDate || '...'})`
-  };
-  const periodLabel = periodMap[filters.period] || filters.period || 'Toàn bộ thời gian';
-  const nowStr = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Saigon', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+function generateReportsCsv({ summary, byCategory, fluctuations, filters }, lang = getLang()) {
+  const isEn = lang === 'en';
+  const periodMap = isEn
+    ? {
+        all: 'All time',
+        today: 'Today',
+        '7_days': 'Last 7 days',
+        '30_days': 'Last 30 days',
+        custom: `Custom (${filters.fromDate || '...'} to ${filters.toDate || '...'})`
+      }
+    : {
+        all: 'Toàn bộ thời gian',
+        today: 'Hôm nay',
+        '7_days': '7 ngày gần nhất',
+        '30_days': '30 ngày gần nhất',
+        custom: `Tùy chọn (${filters.fromDate || '...'} đến ${filters.toDate || '...'})`
+      };
+  const periodLabel = periodMap[filters.period] || filters.period || (isEn ? 'All time' : 'Toàn bộ thời gian');
+  const nowStr = new Intl.DateTimeFormat(isEn ? 'en-GB' : 'vi-VN', { timeZone: 'Asia/Saigon', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
 
   const returnRate = Number(summary.grossSales) > 0
     ? ((Number(summary.returns) / Number(summary.grossSales)) * 100).toFixed(1)
     : '0.0';
 
-  const lines = [
-    `"BÁO CÁO KINH DOANH VÀ BIẾN ĐỘNG GIÁ - V-INVENTORY"`,
-    `"Kỳ báo cáo","${periodLabel}"`,
-    `"Từ ngày","${filters.fromDate || 'Tất cả'}"`,
-    `"Đến ngày","${filters.toDate || 'Tất cả'}"`,
-    `"Thời điểm xuất","${nowStr}"`,
-    ``,
-    `"1. CHỈ SỐ TÀI CHÍNH TỔNG QUAN"`,
-    `"Chỉ số","Giá trị","Đơn vị tính","Ghi chú"`,
-    `"Doanh thu thuần (Net Revenue)",${summary.netRevenue},"VND","Doanh thu bán trừ hàng trả lại"`,
-    `"Doanh thu bán hàng gộp (Gross Sales)",${summary.grossSales},"VND","${summary.salesCount} giao dịch / ${summary.itemsSold} sản phẩm"`,
-    `"Giá trị hàng hoàn trả (Returns)",${summary.returns},"VND","${summary.returnsCount} lượt trả / ${summary.itemsReturned} sản phẩm"`,
-    `"Tỷ lệ hoàn trả (Return Rate)","${returnRate}%","%","Theo giá trị tiền hoàn trả"`,
-    ``,
-    `"2. DOANH THU THEO DANH MỤC SẢN PHẨM"`,
-    `"Danh mục","Số lượng bán","Doanh số bán (VND)","Số lượng trả","Giá trị trả (VND)","Doanh thu thuần (VND)"`
-  ];
+  const lines = isEn
+    ? [
+        `"BUSINESS & DYNAMIC PRICING REPORT - V-INVENTORY"`,
+        `"Report period","${periodLabel}"`,
+        `"From date","${filters.fromDate || 'All'}"`,
+        `"To date","${filters.toDate || 'All'}"`,
+        `"Exported at","${nowStr}"`,
+        ``,
+        `"1. FINANCIAL OVERVIEW"`,
+        `"Metric","Value","Unit","Notes"`,
+        `"Net Revenue",${summary.netRevenue},"VND","Gross sales minus approved returns"`,
+        `"Gross Sales",${summary.grossSales},"VND","${summary.salesCount} sales / ${summary.itemsSold} items"`,
+        `"Returned Goods Value",${summary.returns},"VND","${summary.returnsCount} returns / ${summary.itemsReturned} items"`,
+        `"Return Rate","${returnRate}%","%","By refunded monetary value"`,
+        ``,
+        `"2. REVENUE BY PRODUCT CATEGORY"`,
+        `"Category","Units Sold","Gross Sales (VND)","Units Returned","Returns Value (VND)","Net Revenue (VND)"`
+      ]
+    : [
+        `"BÁO CÁO KINH DOANH VÀ BIẾN ĐỘNG GIÁ - V-INVENTORY"`,
+        `"Kỳ báo cáo","${periodLabel}"`,
+        `"Từ ngày","${filters.fromDate || 'Tất cả'}"`,
+        `"Đến ngày","${filters.toDate || 'Tất cả'}"`,
+        `"Thời điểm xuất","${nowStr}"`,
+        ``,
+        `"1. CHỈ SỐ TÀI CHÍNH TỔNG QUAN"`,
+        `"Chỉ số","Giá trị","Đơn vị tính","Ghi chú"`,
+        `"Doanh thu thuần (Net Revenue)",${summary.netRevenue},"VND","Doanh thu bán trừ hàng trả lại"`,
+        `"Doanh thu bán hàng gộp (Gross Sales)",${summary.grossSales},"VND","${summary.salesCount} giao dịch / ${summary.itemsSold} sản phẩm"`,
+        `"Giá trị hàng hoàn trả (Returns)",${summary.returns},"VND","${summary.returnsCount} lượt trả / ${summary.itemsReturned} sản phẩm"`,
+        `"Tỷ lệ hoàn trả (Return Rate)","${returnRate}%","%","Theo giá trị tiền hoàn trả"`,
+        ``,
+        `"2. DOANH THU THEO DANH MỤC SẢN PHẨM"`,
+        `"Danh mục","Số lượng bán","Doanh số bán (VND)","Số lượng trả","Giá trị trả (VND)","Doanh thu thuần (VND)"`
+      ];
 
   for (const c of byCategory) {
     lines.push(`"${(c.categoryName || '').replace(/"/g, '""')}",${c.itemsSold},${c.grossSales},${c.itemsReturned},${c.returns},${c.netRevenue}`);
   }
 
   lines.push(``);
-  lines.push(`"3. TOP SẢN PHẨM BIẾN ĐỘNG GIÁ TRONG KỲ"`);
-  lines.push(`"Mã SP","Tên sản phẩm","Danh mục","Số lần đổi giá","Giá thấp nhất (VND)","Giá cao nhất (VND)","Giá hiện tại (VND)"`);
+  if (isEn) {
+    lines.push(`"3. TOP PRICE-VOLATILE PRODUCTS"`);
+    lines.push(`"Product ID","Product Name","Category","Price Changes","Lowest Price (VND)","Highest Price (VND)","Current Price (VND)"`);
+  } else {
+    lines.push(`"3. TOP SẢN PHẨM BIẾN ĐỘNG GIÁ TRONG KỲ"`);
+    lines.push(`"Mã SP","Tên sản phẩm","Danh mục","Số lần đổi giá","Giá thấp nhất (VND)","Giá cao nhất (VND)","Giá hiện tại (VND)"`);
+  }
 
   for (const f of fluctuations) {
     lines.push(`${f.productId},"${(f.productName || '').replace(/"/g, '""')}","${(f.categoryName || '').replace(/"/g, '""')}",${f.changeCount},${f.lowestPrice},${f.highestPrice},${f.currentPrice}`);
@@ -138,9 +171,10 @@ async function dashboardRoutes(req, res, { url, user, session, reportsRepository
 
     const csv = generateReportsCsv({ summary, byCategory, fluctuations, filters: { period, fromDate: rawFrom, toDate: rawTo } });
     const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Saigon' }).format(new Date());
+    const filename = getLang() === 'en' ? `business-report-${period}-${todayStr}.csv` : `bao-cao-kinh-doanh-${period}-${todayStr}.csv`;
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="bao-cao-kinh-doanh-${period}-${todayStr}.csv"`
+      'Content-Disposition': `attachment; filename="${filename}"`
     });
     return res.end(csv);
   }
@@ -158,7 +192,7 @@ async function dashboardRoutes(req, res, { url, user, session, reportsRepository
       range = calculateDateRange(url);
     } catch (error) {
       if (!error.status) throw error;
-      if (req.headers.accept?.includes('application/json')) return json(res, { error: error.message }, error.status);
+      if (req.headers.accept?.includes('application/json')) return json(res, { error: t(error.message) }, error.status);
       return send(res, 'Báo cáo, thống kê', reportsPage({ error: error.message, filters: {
         period: url.searchParams.get('period') || 'custom',
         fromDate: url.searchParams.get('from_date') || '', toDate: url.searchParams.get('to_date') || ''
